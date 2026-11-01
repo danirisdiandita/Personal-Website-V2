@@ -10,20 +10,22 @@ export type Project = {
   colorClass: string;
   role?: string;
   appStoreUrl?: string;
+  googlePlayUrl?: string;
 };
 
 export const projects: Project[] = [
   {
     slug: "yuzu",
     title: "Yuzu: Recipe & Meal Planner AI",
-    description: "A recipe and meal planner mobile app powered by AI. Now available on the App Store.",
+    description: "A recipe and meal planner mobile app powered by AI. Now available on the App Store and Google Play.",
     domain: "yuzu.danirisdiandita.com",
     status: "Running",
     techStack: ["Expo", "React Native", "Golang", "LLM", "Web Scraping"],
     year: "2026",
     colorClass: "bg-[#FFE59D]",
     role: "Solo Builder",
-    appStoreUrl: "https://apps.apple.com/us/app/yuzu-recipe-meal-planner-ai/id6808936915"
+    appStoreUrl: "https://apps.apple.com/us/app/yuzu-recipe-meal-planner-ai/id6808936915",
+    googlePlayUrl: "https://play.google.com/store/apps/details?id=com.yuzu.gitu"
   },
   {
     slug: "notespark-ai",
@@ -32,10 +34,12 @@ export const projects: Project[] = [
     domain: "notespark.id",
     status: "Running",
     techStack: ["Next.js", "Golang", "RAG", "Prompt Engineering", "React Native"],
-    userCount: "1000+ registered users",
+    userCount: "1900+ registered users",
     year: "2025",
     colorClass: "bg-[#A8B4F6]",
-    role: "Solo Builder & Marketer"
+    role: "Solo Builder & Marketer",
+    appStoreUrl: "https://apps.apple.com/us/app/notespark-ai-study-companion/id6758803921",
+    googlePlayUrl: "https://play.google.com/store/apps/details?id=com.notespark.gitu"
   },
   {
     slug: "fast-pdf",

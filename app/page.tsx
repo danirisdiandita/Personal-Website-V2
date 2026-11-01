@@ -43,7 +43,10 @@ export default async function Home() {
 
             <div className="rounded-2xl border-[3px] border-black bg-white p-4 text-sm sm:text-base leading-relaxed shadow-[6px_6px_0_0_rgba(0,0,0,1)]">
               <p>
-                I write about software engineering, products building, web development, artificial intelligence, and other topics I find valuable. I build products and document my experiences along the way.
+                I&apos;ve co-founded and joined startups, taking products from 0 to 1 and scaling them from 1 to 100k users. As a hands-on founding engineer and former CTO, I&apos;ve led teams and contributed directly to building the products.
+              </p>
+              <p className="mt-3">
+                I write about software engineering, product building, web development, AI, and what I learn along the way.
               </p>
             </div>
           </div>
@@ -121,7 +124,7 @@ export default async function Home() {
         <section className="w-full max-w-3xl">
           <div className="mb-4 flex items-baseline justify-between gap-4">
             <h2 className="text-sm font-extrabold uppercase tracking-[0.25em] text-black">
-              Things I've Built & Led
+              Things I&apos;ve Built &amp; Led
             </h2>
             <Link
               href="/products"

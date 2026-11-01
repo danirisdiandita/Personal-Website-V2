@@ -88,16 +88,32 @@ export default function ProductsPage() {
 
               <p className="text-xs text-black/80 leading-relaxed">{project.description}</p>
 
-              {project.appStoreUrl && (
-                <a
-                  href={project.appStoreUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="self-start"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/appstore-237.svg" alt="Download on the App Store" className="h-10 w-auto" />
-                </a>
+              {(project.appStoreUrl || project.googlePlayUrl) && (
+                <div className="flex w-full items-center gap-2">
+                  {project.appStoreUrl && (
+                    <a
+                      href={project.appStoreUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-w-0 max-w-[135px] flex-1"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/appstore-237.svg" alt="Download on the App Store" className="block h-auto w-full" />
+                    </a>
+                  )}
+                  {project.googlePlayUrl && (
+                    <a
+                      href={project.googlePlayUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block aspect-[134/40] min-w-0 max-w-[134px] flex-1 overflow-hidden rounded-md"
+                    >
+                      {/* Crop the image's white margins to match the App Store badge height. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/google-play-badge.png" alt="Get it on Google Play" className="h-full w-full scale-110 object-cover" />
+                    </a>
+                  )}
+                </div>
               )}
 
               <div className="flex flex-wrap gap-1.5">
