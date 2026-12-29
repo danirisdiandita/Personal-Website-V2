@@ -132,7 +132,7 @@ At 760px and below, the links and the button move into a menu. It is a `<details
 
 ### Home hero
 
-A full-bleed `.ink-grid` section. The headline breaks over two lines, and the second line is `--signal`. A `--white-70` lead, a signal button, a ghost button and three profile links follow.
+A full-bleed `.ink-grid` section. The headline is the name, then a `--signal` line that rolls through the roles listed in `app/page.tsx`. The role never wraps, so below 760px the headline shrinks to fit the longest one. Screen readers get all the roles as one sentence. A `--white-70` lead, a signal button, a ghost button and three profile links follow.
 
 On the right, the portrait sits in a frame like a plan's title block: a 1px `--white-18` border, a greyscale photo, and rows with mono labels for role, employer and location. The rows come from the CV data. Below 1160px the frame moves under the text. A hairline-topped strip of uppercase mono words closes the section.
 
@@ -197,11 +197,12 @@ Icons come from Lucide at a 1.6px stroke. The X, GitHub and LinkedIn marks are i
 
 ## 8. Motion
 
-- **Library.** None. All motion is CSS.
+- **Library.** CSS first. `motion/react-mini` runs the role roll in `RoleRoll.tsx`, and nothing else.
 - **Hero.** The headline, lead, buttons, profile links and portrait rise 16px and fade in over 600ms, 60ms apart.
+- **Roles.** Each role holds for 2s, then the column moves one line in 700ms. It rolls up to the last role and back down to the first, on a loop.
 - **Easing.** `cubic-bezier(0.22, 1, 0.36, 1)` for entrances. 150ms ease-out for hovers.
 - **Rail.** Scroll snap on the cards. The arrows scroll one card smoothly.
-- **Reduced motion.** With `prefers-reduced-motion: reduce`, the hero and the flashcard answer appear without an entrance, and the rail jumps instead of gliding.
+- **Reduced motion.** With `prefers-reduced-motion: reduce`, the hero and the flashcard answer appear without an entrance, all roles show at once as a still list, and the rail jumps instead of gliding.
 
 ## 9. Voice and content
 

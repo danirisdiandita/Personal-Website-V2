@@ -300,8 +300,21 @@
   padding-bottom: 72px;
 }
 
-.hero-accent {
+.role-roll {
+  position: relative;
+  display: block;
+  height: 1.25em;
+  margin: -0.115em 0;
+  overflow: hidden;
   color: var(--signal);
+  line-height: 1.25;
+  white-space: nowrap;
+  mask-image: linear-gradient(transparent 0.13em, black 0.24em, black calc(100% - 0.06em), transparent);
+}
+
+.role-roll-column,
+.role-roll-column > span {
+  display: block;
 }
 
 .hero-lead {
@@ -393,6 +406,24 @@
   .hero-copy > *,
   .portrait {
     animation: none;
+  }
+
+  .role-roll {
+    height: auto;
+    margin: 0;
+    line-height: 1.02;
+    mask-image: none;
+    overflow: visible;
+  }
+
+  .role-roll-column {
+    transform: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero h1 {
+    font-size: min(44px, calc((100vw - 2 * var(--gutter)) / 8.2));
   }
 }
 
