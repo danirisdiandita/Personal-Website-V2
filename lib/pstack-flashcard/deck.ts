@@ -15,7 +15,7 @@ export const DECK = [
   {
     name: "poteto-mode",
     kind: "skill",
-    usage: "starting any non-trivial task with full rigor, with the right playbook and the other skills picked for you",
+    usage: "starting any non-trivial task with full rigour, with the right playbook and the other skills picked for you",
     description:
       "The default entry point to pstack. It matches your task to one of its playbooks, such as bug fix, feature or refactoring, puts the steps in a todo list, and runs other skills as those steps need them. Give it a goal and a check that shows when the work is done.",
     example:
@@ -188,7 +188,7 @@ export const DECK = [
     description:
       "Designs a custom playbook for the task before any code is written. It defines done as a check that can fail, splits the work into small units, and tests each one before the next. It also logs its decisions so you can trust the result when you return.",
     example:
-      "i'm stepping away. migrate every caller from the synchronous store to the new async one, keeping behavior identical. i want to trust it was done right when i'm back.",
+      "i'm stepping away. migrate every caller from the synchronous store to the new async one, keeping behaviour identical. i want to trust it was done right when i'm back.",
   },
   {
     name: "reflect",
@@ -203,7 +203,7 @@ export const DECK = [
     kind: "skill",
     usage: "learning the expert words for something you are building but can't name, so you can ask for it clearly",
     description:
-      "Starts from your files and description and gives you 8 to 12 expert terms, ranked by how much each would change what gets built. It also borrows terms from two or three neighboring fields and checks every link it cites. Then it rewrites your description with the new words.",
+      "Starts from your files and description and gives you 8 to 12 expert terms, ranked by how much each would change what gets built. It also borrows terms from two or three neighbouring fields and checks every link it cites. Then it rewrites your description with the new words.",
     example: "the settings page saves some fields right away and others only on submit, and people lose edits.",
   },
   {
@@ -291,7 +291,7 @@ export const DECK = [
     kind: "skill",
     usage: "drawing a TLA+ model or Lean 4 proof as diagrams that mark each broken rule or unproven gap",
     description:
-      "Checks the model or proof, then draws it as Mermaid diagrams in plain words. A TLA+ model comes with the shortest path to each broken rule, and a Lean 4 proof with its lemmas, gaps and failing steps. Use it when the person who owns the behavior needs to see it, not read a spec.",
+      "Checks the model or proof, then draws it as Mermaid diagrams in plain words. A TLA+ model comes with the shortest path to each broken rule, and a Lean 4 proof with its lemmas, gaps and failing steps. Use it when the person who owns the behaviour needs to see it, not read a spec.",
     example: "what the user sees when they edit a note offline",
   },
   {
@@ -478,7 +478,7 @@ export const DECK = [
     kind: "principle",
     usage: "writing automated checks that fail when users would notice a break and survive a change to the internals",
     description:
-      "Assert what users of the code can observe: return values, errors, saved state and effects on other systems. A good test fails when that behavior breaks and still passes when only the internals change.",
+      "Assert what users of the code can observe: return values, errors, saved state and effects on other systems. A good test fails when that behaviour breaks and still passes when only the internals change.",
     phrase: "test behavior, not implementation",
     example: "these tests assert which private helper was called. rewrite them to check the saved order.",
   },
