@@ -193,6 +193,8 @@ A `display-m` call to action with a signal button on the right. Below, the name 
 
 ## 7. Icons
 
+The browser tab icon (`app/favicon.ico`) is a round crop of the head in `public/profile.jpeg`, in colour. The iOS home screen icon (`app/apple-icon.png`) is a wider square crop of the same photo.
+
 Icons come from Lucide at a 1.6px stroke. The X, GitHub and LinkedIn marks are in `components/SocialIcons.tsx` and take the text colour.
 
 ## 8. Motion
