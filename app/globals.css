@@ -42,6 +42,7 @@
 
   --radius-s: 4px;
 
+  --page-width: 1200px;
   --gutter: 40px;
   --section-y: 128px;
 
@@ -101,8 +102,8 @@
 
 @layer components {
   .gut {
-    padding-left: max(var(--gutter), env(safe-area-inset-left));
-    padding-right: max(var(--gutter), env(safe-area-inset-right));
+    padding-left: max(var(--gutter), env(safe-area-inset-left), (100% - var(--page-width)) / 2);
+    padding-right: max(var(--gutter), env(safe-area-inset-right), (100% - var(--page-width)) / 2);
   }
 
   .ink-grid {

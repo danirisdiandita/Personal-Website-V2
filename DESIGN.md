@@ -103,7 +103,8 @@ Code syntax reuses the palette: `--code-keyword` is `--signal-hover`, `--code-na
 ## 5. Space, layout, and shape
 
 - **Base unit.** 4px. Common steps: 4, 8, 12, 16, 20, 24, 32, 40, 64, 96, 128.
-- **Gutter.** `--gutter`, 40px on desktop and 20px on mobile, applied with `.gut`. Pages use the full width.
+- **Gutter.** `--gutter`, 40px on desktop and 20px on mobile, applied with `.gut`.
+- **Page width.** `--page-width`, 1200px, on every page. `.gut` centres its content at this width, while ink sections, the nav and the footer keep their background and rules full-bleed. Never give a page its own `max-width`. Long text inside it stops at 720px, so lines stay readable.
 - **Sections.** `--section-y`, 128px vertical on desktop and 80px on mobile.
 - **Radius.** `--radius-s`, 4px, for every button, card, panel, and control. Nothing is pill-shaped.
 - **Shadows.** None. Separate with 1px rules and the ink/paper contrast.
@@ -165,7 +166,7 @@ A segmented control: buttons joined in one 1px `--ink-15` frame, the pressed one
 
 ### PStack Flashcard
 
-A study tool at `/tools/pstack-flashcard` in a centred 720px column. The page head is compact, with a `display-m` title and a `body-s` lead, so the card and its main action fit on a 375 × 667px phone without scrolling.
+A study tool at `/tools/pstack-flashcard` at the shared page width. The page head is compact, with a `display-m` title and a `body-s` lead, so the card and its main action fit on a 375 × 667px phone without scrolling.
 
 - **Toolbar.** A segmented control for Claude Code or Codex, mono counts, and a 3px signal bar for the share of cards learned.
 - **Card.** A `--paper-2` block with a signal mono tag. The front question is Geist 500, from 20px to 32px with the screen width, and "The skill for" is muted. The back shows the question at 14px, the command in 18px mono with a copy button, the description, and an example in a terminal block that wraps.
@@ -176,7 +177,7 @@ The deck, the scheduling and the storage are in `lib/pstack-flashcard/`.
 
 ### Articles
 
-A 720px column on paper: a back link, a `display-l` title, a mono author and date, then the text in `--ink-700`. `.prose` styles the MDX output. A `#` heading inside an article renders as an `h2`, because the article title is the only `h1`.
+On paper at the shared page width: a back link, a `display-l` title, a mono author and date, then the text in `--ink-700`. Text stops at 720px, and code blocks, tables and checklists use the full page width. `.prose` styles the MDX output. A `#` heading inside an article renders as an `h2`, because the article title is the only `h1`.
 
 ### Terminal
 
@@ -229,5 +230,5 @@ Icons come from Lucide at a 1.6px stroke. The X, GitHub and LinkedIn marks are i
 	PLAYWRIGHT_PATH=/path/to/node_modules/playwright BASE_URL=http://127.0.0.1:3110 QA_OUTPUT=/tmp/design-qa node scripts/check-design.mjs
 	```
 
-	It checks every page at 1440px and 375px, sideways scrolling, raw colours, the mobile menu, the product filter, the timezone tool, the flashcards, every article, saved submissions, CV downloads and browser errors.
+	It checks every page at 1440px and 375px, sideways scrolling, the shared page width, raw colours, the mobile menu, the product filter, the timezone tool, the flashcards, every article, saved submissions, CV downloads and browser errors.
 4. Look at the screenshots in `QA_OUTPUT` at both widths.
