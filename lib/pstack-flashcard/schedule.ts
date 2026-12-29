@@ -39,6 +39,8 @@ export interface Progress {
 export interface Stats {
   readonly due: number;
   readonly newLeftToday: number;
+  readonly unseen: number;
+  readonly studiedToday: number;
   readonly learned: number;
   readonly total: number;
   readonly nextDueAt: Date | null;
@@ -118,6 +120,9 @@ export function stats(progress: Progress, now: Date): Stats {
   return {
     due: due.length + ahead.length,
     newLeftToday: unseen.length,
+    unseen: DECK.length - seen.length,
+    studiedToday: seen.filter(({ card }) => card.last_review.toDateString() === now.toDateString())
+      .length,
     learned: seen.filter(({ card }) => card.state !== State.Learning).length,
     total: DECK.length,
     nextDueAt: nextDue.length ? new Date(Math.min(...nextDue)) : null,

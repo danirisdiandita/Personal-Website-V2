@@ -88,6 +88,13 @@ test("a reviewed card becomes due at the start of its local day", () => {
   assert.equal(nextCard(progress, at(13, 0))?.name, first);
 });
 
+test("the stats count cards studied today and cards never seen", () => {
+  const progress = rateAll(EMPTY_PROGRESS, [first, second], "easy", at(5, 23));
+  const tonight = stats(rate(progress, first, "good", at(5, 23, 30)), at(5, 23, 59));
+  assert.deepEqual([tonight.studiedToday, tonight.unseen], [2, DECK.length - 2]);
+  assert.equal(stats(progress, at(6, 0)).studiedToday, 0);
+});
+
 test("a morning review counts the night before as another day", () => {
   let progress = rate(EMPTY_PROGRESS, first, "again", at(5, 20, 0));
   progress = rate(progress, first, "good", at(5, 20, 1));
