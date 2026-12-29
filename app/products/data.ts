@@ -7,7 +7,6 @@ export type Project = {
   techStack: string[];
   userCount?: string;
   year: string;
-  colorClass: string;
   role?: string;
   appStoreUrl?: string;
   googlePlayUrl?: string;
@@ -22,7 +21,6 @@ export const projects: Project[] = [
     status: "Running",
     techStack: ["Expo", "React Native", "Golang", "LLM", "Web Scraping"],
     year: "2026",
-    colorClass: "bg-[#FFE59D]",
     role: "Solo Builder",
     appStoreUrl: "https://apps.apple.com/us/app/yuzu-recipe-meal-planner-ai/id6808936915",
     googlePlayUrl: "https://play.google.com/store/apps/details?id=com.yuzu.gitu"
@@ -36,7 +34,6 @@ export const projects: Project[] = [
     techStack: ["Next.js", "Golang", "RAG", "Prompt Engineering", "React Native"],
     userCount: "1900+ registered users",
     year: "2025",
-    colorClass: "bg-[#A8B4F6]",
     role: "Solo Builder & Marketer",
     appStoreUrl: "https://apps.apple.com/us/app/notespark-ai-study-companion/id6758803921",
     googlePlayUrl: "https://play.google.com/store/apps/details?id=com.notespark.gitu"
@@ -50,7 +47,6 @@ export const projects: Project[] = [
     techStack: ["Next.js", "TypeScript", "WASM", "C++", "Golang"],
     userCount: "52 users",
     year: "2025",
-    colorClass: "bg-[#FFE59D]",
     role: "Solo Builder"
   },
   {
@@ -62,7 +58,6 @@ export const projects: Project[] = [
     techStack: ["Next.js", "NestJS", "Python", "PyTorch"],
     userCount: "86,190 users",
     year: "2025",
-    colorClass: "bg-[#FFB4C8]",
     role: "Team Lead & Manager"
   },
   {
@@ -74,7 +69,6 @@ export const projects: Project[] = [
     techStack: ["Next.js", "NestJS", "Python", "PyTorch", "C++"],
     userCount: "17,108 users",
     year: "2025",
-    colorClass: "bg-[#C9F0DD]",
     role: "CTO, System Architect"
   },
   {
@@ -86,7 +80,6 @@ export const projects: Project[] = [
     techStack: ["Next.js", "Canvas", "FabricJS", "Python", "FFMPEG"],
     userCount: "0 users",
     year: "2023",
-    colorClass: "bg-[#FFD4A3]",
     role: "CTO, System Architect"
   },
   {
@@ -96,7 +89,6 @@ export const projects: Project[] = [
     status: "Pivot",
     techStack: ["Python", "TTS", "Video Generation"],
     year: "2023",
-    colorClass: "bg-[#E5D4FF]",
     role: "Solo Builder"
   },
   {
@@ -107,7 +99,6 @@ export const projects: Project[] = [
     status: "Pivot",
     techStack: ["NLP", "Chatbot Framework"],
     year: "2023",
-    colorClass: "bg-[#FFB4C8]",
     role: "Contributor"
   },
   {
@@ -118,7 +109,6 @@ export const projects: Project[] = [
     status: "Pivot",
     techStack: ["Python", "PyTorch", "ASR"],
     year: "2023",
-    colorClass: "bg-[#C9F0DD]",
   },
   {
     slug: "audio-widget",
@@ -128,7 +118,6 @@ export const projects: Project[] = [
     status: "Pivot",
     techStack: ["JavaScript", "Audio API"],
     year: "2023",
-    colorClass: "bg-[#FFE59D]",
   },
   {
     slug: "tts-widya",
@@ -138,7 +127,6 @@ export const projects: Project[] = [
     status: "Pivot",
     techStack: ["Python", "TTS Engine"],
     year: "2023",
-    colorClass: "bg-[#A8B4F6]",
   },
   {
     slug: "rekam-medis",
@@ -148,7 +136,6 @@ export const projects: Project[] = [
     techStack: ["Web App", "Database"],
     userCount: "1 clinic",
     year: "2025",
-    colorClass: "bg-[#FFD4A3]",
     role: "Solo Builder"
   },
   {
@@ -158,7 +145,6 @@ export const projects: Project[] = [
     status: "Pivot",
     techStack: ["API Gateway", "Microservices"],
     year: "2020",
-    colorClass: "bg-[#E5D4FF]",
   },
   {
     slug: "next-router",
@@ -168,7 +154,6 @@ export const projects: Project[] = [
     status: "Pivot",
     techStack: ["Route Optimization", "Logistics"],
     year: "2021",
-    colorClass: "bg-[#FFB4C8]",
   },
   {
     slug: "millionrobo",
@@ -179,6 +164,5 @@ export const projects: Project[] = [
     techStack: ["Windows App", "MetaTrader", "Trading Bot"],
     userCount: "~20 users",
     year: "2021",
-    colorClass: "bg-[#C9F0DD]",
   },
 ];
