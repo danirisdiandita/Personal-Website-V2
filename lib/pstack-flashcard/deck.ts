@@ -1,10 +1,12 @@
-export interface SkillCard {
+interface CardText {
   readonly name: string;
-  readonly kind: "skill" | "principle";
   readonly usage: string;
   readonly description: string;
   readonly example: string;
 }
+
+export type SkillCard = CardText &
+  ({ readonly kind: "skill" } | { readonly kind: "principle"; readonly phrase: string });
 
 export type Platform = "claude" | "codex";
 
@@ -305,7 +307,8 @@ export const DECK = [
     kind: "principle",
     usage: "refactoring or sizing a diff when you are tempted to add another abstraction or layer",
     description:
-      "Prefer deleting code, and make the smallest change that solves the problem. Keep each decision in one place instead of repeating it. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"laziness protocol\".",
+      "Prefer deleting code, and make the smallest change that solves the problem. Keep each decision in one place instead of repeating it.",
+    phrase: "laziness protocol",
     example: "this diff adds three helpers for one call site. cut it to the smallest change that fixes the bug.",
   },
   {
@@ -313,7 +316,8 @@ export const DECK = [
     kind: "principle",
     usage: "choosing core types and data structures before writing any logic",
     description:
-      "Get the shape of the data right first, so the code that follows becomes obvious. Ask what happens if two actors change the same state, and set up shared pieces such as CI and types early. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"foundational thinking\".",
+      "Get the shape of the data right first, so the code that follows becomes obvious. Ask what happens if two actors change the same state, and set up shared pieces such as CI and types early.",
+    phrase: "foundational thinking",
     example: "settle the order and refund types before you write any of the checkout logic.",
   },
   {
@@ -321,7 +325,8 @@ export const DECK = [
     kind: "principle",
     usage: "fitting a new requirement into existing code as if it had been there from day one",
     description:
-      "Don't bolt the change on. Ask what you would build if you started today with this requirement, carry that through types, docs and examples, then deliver it in steps. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"redesign from first principles\".",
+      "Don't bolt the change on. Ask what you would build if you started today with this requirement, carry that through types, docs and examples, then deliver it in steps.",
+    phrase: "redesign from first principles",
     example: "we now need teams as well as single users. don't add a teamId flag everywhere, rethink the account model.",
   },
   {
@@ -329,7 +334,8 @@ export const DECK = [
     kind: "principle",
     usage: "the moment when two or more fixes that share one assumption have failed the same check",
     description:
-      "Suspect the shared assumption, not the fixes. Write it down in one sentence and find an observation that would come out differently if it were false, before you try another fix. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"attack the premise\".",
+      "Suspect the shared assumption, not the fixes. Write it down in one sentence and find an observation that would come out differently if it were false, before you try another fix.",
+    phrase: "attack the premise",
     example: "that's the third cache fix that didn't stop the stale reads. test whether the cache is involved at all.",
   },
   {
@@ -337,7 +343,8 @@ export const DECK = [
     kind: "principle",
     usage: "ordering a change so dead code goes first and the new work builds on a simpler base",
     description:
-      "Remove dead code, redundant validators and leftover stubs, then build. Work for the usage you can see, not for cases you imagine. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"subtract before you add\".",
+      "Remove dead code, redundant validators and leftover stubs, then build. Work for the usage you can see, not for cases you imagine.",
+    phrase: "subtract before you add",
     example: "delete the obsolete adapters first, then design what's left.",
   },
   {
@@ -345,7 +352,8 @@ export const DECK = [
     kind: "principle",
     usage: "making hard-to-trace code easier to follow by cutting layers and hidden state",
     description:
-      "Count the layers between a question and its answer, and the state someone must hold in their head. Inline wrappers that have one caller and keep mutable state in the smallest scope. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"minimize reader load\".",
+      "Count the layers between a question and its answer, and the state someone must hold in their head. Inline wrappers that have one caller and keep mutable state in the smallest scope.",
+    phrase: "minimize reader load",
     example: "i have to open five files to see where userId comes from. collapse the pass-through layers.",
   },
   {
@@ -353,7 +361,8 @@ export const DECK = [
     kind: "principle",
     usage: "a planned rewrite or migration that goes straight to the target design and skips temporary compatibility code",
     description:
-      "Aim for the end state instead of keeping every step in between fully stable. Planned, limited and reversible breakage is fine if you say where it is allowed and verify everything at the end. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"outcome-oriented execution\".",
+      "Aim for the end state instead of keeping every step in between fully stable. Planned, limited and reversible breakage is fine if you say where it is allowed and verify everything at the end.",
+    phrase: "outcome-oriented execution",
     example: "move the app to the new router. don't build a shim that supports both, and say what breaks along the way.",
   },
   {
@@ -361,7 +370,8 @@ export const DECK = [
     kind: "principle",
     usage: "a product or scope tradeoff between what delights the user and what is easy to build",
     description:
-      "Choose the user's delight over the builder's convenience, and ship a few polished features instead of many rough ones. The user can also be a colleague who imports your library or maintains the code next. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"experience first\".",
+      "Choose the user's delight over the builder's convenience, and ship a few polished features instead of many rough ones. The user can also be a colleague who imports your library or maintains the code next.",
+    phrase: "experience first",
     example: "a full page reload after saving is easier to build, but it loses the scroll position. pick what's best for the person using it.",
   },
   {
@@ -369,7 +379,8 @@ export const DECK = [
     kind: "principle",
     usage: "a new kind of interaction or structure with no precedent in the codebase, where one idea is not enough",
     description:
-      "Build two or three competing prototypes and compare them side by side before you commit. It also fits product choices that depend on how something feels to use. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"exhaust the design space\".",
+      "Build two or three competing prototypes and compare them side by side before you commit. It also fits product choices that depend on how something feels to use.",
+    phrase: "exhaust the design space",
     example: "we've never had a drag and drop timeline. build three versions i can try before we pick one.",
   },
   {
@@ -377,7 +388,8 @@ export const DECK = [
     kind: "principle",
     usage: "doing non-trivial work with a script, codemod or generator that a reviewer can rerun, instead of by hand",
     description:
-      "Do the first unit by hand, then write the smallest tool that does or proves the rest. The bar is whether the work is trivial, not whether it repeats. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"build the lever\".",
+      "Do the first unit by hand, then write the smallest tool that does or proves the rest. The bar is whether the work is trivial, not whether it repeats.",
+    phrase: "build the lever",
     example: "don't edit all 80 call sites by hand. write a codemod and prove it on the first one.",
   },
   {
@@ -385,7 +397,8 @@ export const DECK = [
     kind: "principle",
     usage: "replacing scattered conditionals in stateful code with one structure, such as a state machine or lookup table",
     description:
-      "Put the rules of the problem into a data structure so that invalid states can't be written and branches disappear, but leave simple, local code alone. A second boolean that must stay in sync with the first is a sign you skipped this. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"model the domain\".",
+      "Put the rules of the problem into a data structure so that invalid states can't be written and branches disappear, but leave simple, local code alone. A second boolean that must stay in sync with the first is a sign you skipped this.",
+    phrase: "model the domain",
     example: "isLoading, isError and isRetrying can contradict each other. turn them into one state.",
   },
   {
@@ -393,7 +406,8 @@ export const DECK = [
     kind: "principle",
     usage: "deciding where validation and error handling belong, so data is checked once on entry and trusted inside",
     description:
-      "Check data where it enters from the command line, config, the network or an outside API, then trust your types. Keep business logic in pure functions with a thin shell around them. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"boundary discipline\".",
+      "Check data where it enters from the command line, config, the network or an outside API, then trust your types. Keep business logic in pure functions with a thin shell around them.",
+    phrase: "boundary discipline",
     example: "we null-check the config in nine places. parse it once at startup and remove the rest.",
   },
   {
@@ -401,7 +415,8 @@ export const DECK = [
     kind: "principle",
     usage: "designing signatures so the compiler rejects impossible states and mixed-up values",
     description:
-      "Give values that mean different things different types, parse outside data before you use it, handle every variant, and derive types from the schema that owns them. It applies to any statically typed language. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"type system discipline\".",
+      "Give values that mean different things different types, parse outside data before you use it, handle every variant, and derive types from the schema that owns them. It applies to any statically typed language.",
+    phrase: "type system discipline",
     example: "someone passed a userId where an orgId was expected and it compiled. make that impossible.",
   },
   {
@@ -409,7 +424,8 @@ export const DECK = [
     kind: "principle",
     usage: "commands and loops that may crash or be retried, so every run ends in the same correct state",
     description:
-      "Read the current state, compare it with the goal and apply only the difference. Ask what happens if this runs twice, or if the last run stopped at any point. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"make operations idempotent\".",
+      "Read the current state, compare it with the goal and apply only the difference. Ask what happens if this runs twice, or if the last run stopped at any point.",
+    phrase: "make operations idempotent",
     example: "the import job crashed halfway and the rerun created duplicates. make it safe to run again from any point.",
   },
   {
@@ -417,7 +433,8 @@ export const DECK = [
     kind: "principle",
     usage: "replacing an internal interface while old code still uses it, without keeping a compatibility layer",
     description:
-      "Move every caller to the new API and remove the old one in the same wave. It fits when no outside users depend on the old API and the project can take a coordinated breaking change. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"migrate callers then delete legacy APIs\".",
+      "Move every caller to the new API and remove the old one in the same wave. It fits when no outside users depend on the old API and the project can take a coordinated breaking change.",
+    phrase: "migrate callers then delete legacy APIs",
     example: "getUser is replaced by fetchAccount. move all the callers and remove getUser in this change.",
   },
   {
@@ -425,7 +442,8 @@ export const DECK = [
     kind: "principle",
     usage: "parallel agents or processes that might write to the same file, branch or key",
     description:
-      "First remove the sharing: give each writer its own file, branch or key, and merge only when reading. Use a lock or a single writer only when one shared target is a true requirement. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"separate before serializing shared state\".",
+      "First remove the sharing: give each writer its own file, branch or key, and merge only when reading. Use a lock or a single writer only when one shared target is a true requirement.",
+    phrase: "separate before serializing shared state",
     example: "give each attempt its own worktree, no locks.",
   },
   {
@@ -433,7 +451,8 @@ export const DECK = [
     kind: "principle",
     usage: "the moment before you call a task done, when a green build is not enough evidence",
     description:
-      "Check the real thing: run the feature, read the stored value, inspect the diff. A successful compile, a cached result or an agent's own report does not count. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"prove it works\".",
+      "Check the real thing: run the feature, read the stored value, inspect the diff. A successful compile, a cached result or an agent's own report does not count.",
+    phrase: "prove it works",
     example: "run the real import flow and show me the written records.",
   },
   {
@@ -441,7 +460,8 @@ export const DECK = [
     kind: "principle",
     usage: "debugging back to the first place the system went wrong, instead of guarding against the symptom",
     description:
-      "Reproduce the bug, keep asking why until you reach a wrong decision in the code, then look for the same fault elsewhere. A guard counts as a fix only if the state it handles is legitimate. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"fix root causes\".",
+      "Reproduce the bug, keep asking why until you reach a wrong decision in the code, then look for the same fault elsewhere. A guard counts as a fix only if the state it handles is legitimate.",
+    phrase: "fix root causes",
     example: "don't add a null check there. find out why the order has no customer in the first place.",
   },
   {
@@ -449,7 +469,8 @@ export const DECK = [
     kind: "principle",
     usage: "multi-step work such as sweeps and migrations, split so each small step passes a check before the next begins",
     description:
-      "Start from a known good state, make one change, run the check, then move on. Order commits so they prove the work, such as the failing test before the fix. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"sequence work into verifiable units\".",
+      "Start from a known good state, make one change, run the check, then move on. Order commits so they prove the work, such as the failing test before the fix.",
+    phrase: "sequence work into verifiable units",
     example: "convert one package at a time and run its tests before you touch the next one.",
   },
   {
@@ -457,7 +478,8 @@ export const DECK = [
     kind: "principle",
     usage: "writing automated checks that fail when users would notice a break and survive a change to the internals",
     description:
-      "Assert what users of the code can observe: return values, errors, saved state and effects on other systems. A good test fails when that behavior breaks and still passes when only the internals change. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"test behavior, not implementation\".",
+      "Assert what users of the code can observe: return values, errors, saved state and effects on other systems. A good test fails when that behavior breaks and still passes when only the internals change.",
+    phrase: "test behavior, not implementation",
     example: "these tests assert which private helper was called. rewrite them to check the saved order.",
   },
   {
@@ -465,7 +487,8 @@ export const DECK = [
     kind: "principle",
     usage: "a measurement or eval result you are about to trust, when you don't yet know what limits it",
     description:
-      "Find what limits the result, and rule out that it measured something else, such as errors, cached work or noise. Decide before you run which result would change your mind. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"explain the number\".",
+      "Find what limits the result, and rule out that it measured something else, such as errors, cached work or noise. Decide before you run which result would change your mind.",
+    phrase: "explain the number",
     example: "the new prompt scores 12% better on the eval. what else could that be measuring?",
   },
   {
@@ -473,7 +496,8 @@ export const DECK = [
     kind: "principle",
     usage: "large outputs and long files that are filling up the agent's working memory",
     description:
-      "Send bulk reading to subagents and keep only summaries in the main thread, because an overfull context makes reasoning worse. Limit how many files each phase covers. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"guard the context window\".",
+      "Send bulk reading to subagents and keep only summaries in the main thread, because an overfull context makes reasoning worse. Limit how many files each phase covers.",
+    phrase: "guard the context window",
     example: "don't paste all the logs in here. have subagents read them and bring back only what matters.",
   },
   {
@@ -481,7 +505,8 @@ export const DECK = [
     kind: "principle",
     usage: "reversible steps where the agent is tempted to stop and ask for permission",
     description:
-      "Do the work, show the result and let the person correct it afterwards. Actions that can't be undone, such as a force-push, deleting production data or messaging someone outside, still need a yes. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"never block on the human\".",
+      "Do the work, show the result and let the person correct it afterwards. Actions that can't be undone, such as a force-push, deleting production data or messaging someone outside, still need a yes.",
+    phrase: "never block on the human",
     example: "pick the option you think is best, build it, and tell me what you chose and what you rejected.",
   },
   {
@@ -489,7 +514,8 @@ export const DECK = [
     kind: "principle",
     usage: "the second time you give the same instruction, when a lint or script should replace it",
     description:
-      "Turn a repeated rule into a lint, metadata flag, runtime check or script instead of more text. If it needs judgment and can't be automated, make the instruction more prominent and add an example of the mistake. You rarely type this command, because poteto-mode applies the rule when a task calls for it and you can steer a run by saying \"encode lessons in structure\".",
+      "Turn a repeated rule into a lint, metadata flag, runtime check or script instead of more text. If it needs judgment and can't be automated, make the instruction more prominent and add an example of the mistake.",
+    phrase: "encode lessons in structure",
     example: "i keep telling you not to import from internal/. make the linter catch it.",
   },
 ] as const satisfies readonly SkillCard[];

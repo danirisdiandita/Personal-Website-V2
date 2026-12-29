@@ -35,6 +35,9 @@ for (const card of DECK) {
     const bareName = card.name.replace(/^principle-/, "").replaceAll("-", "[- ]");
     assert.doesNotMatch(card.usage, new RegExp(`\\b${bareName}\\b`, "i"));
     assert.equal(card.kind === "principle", card.name.startsWith("principle-"));
-    if (card.kind === "principle") assert.match(card.description, /poteto-mode applies/);
+    if (card.kind === "principle") {
+      assert.match(card.phrase, /^[a-z].*[a-zA-Z]$/);
+      assert.doesNotMatch(card.description, /poteto-mode/, "the UI says how poteto-mode applies it");
+    }
   });
 }
