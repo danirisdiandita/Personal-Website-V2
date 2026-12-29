@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useStoredList } from "@/hooks/useStoredList"
 
 interface ChecklistItem {
   id: string
@@ -77,89 +77,42 @@ const phases: ChecklistPhase[] = [
   },
 ]
 
+const totalItems = phases.reduce((total, phase) => total + phase.items.length, 0)
+
 export function TiktokChecklist() {
-  const [completedItems, setCompletedItems] = useState<string[]>([])
-  const [isLoaded, setIsLoaded] = useState(false)
-
-  useEffect(() => {
-    const saved = localStorage.getItem("tiktok-checklist")
-    if (saved) {
-      setCompletedItems(JSON.parse(saved))
-    }
-    setIsLoaded(true)
-  }, [])
-
-  useEffect(() => {
-    if (isLoaded) {
-      localStorage.setItem("tiktok-checklist", JSON.stringify(completedItems))
-    }
-  }, [completedItems, isLoaded])
-
-  const toggleItem = (id: string) => {
-    setCompletedItems((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
-    )
-  }
-
-  const totalItems = phases.reduce((acc, phase) => acc + phase.items.length, 0)
-  const completedCount = completedItems.length
-  const progressPercent = Math.round((completedCount / totalItems) * 100)
+  const { items: completed, toggle } = useStoredList("tiktok-checklist")
+  const percent = Math.round((completed.length / totalItems) * 100)
 
   return (
-    <div className="my-10 space-y-12 font-sans border-y-2 border-black/5 py-10">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 font-black uppercase tracking-widest text-[10px] text-black/40 px-2">
-        <span>Step-by-Step Checklist</span>
-        <span className="bg-black text-white px-3 py-1 rounded-full">
-          {completedCount} / {totalItems} COMPLETED ({progressPercent}%)
+    <div className="checklist">
+      <p className="checklist-head mono-tag">
+        <span>Step-by-step checklist</span>
+        <span role="status">
+          {completed.length} / {totalItems} completed ({percent}%)
         </span>
-      </div>
-
-
-      <div className="space-y-10">
-        {phases.map((phase, phaseIdx) => (
-          <div
-            key={phaseIdx}
-            className="group relative rounded-3xl border-[3px] border-black bg-white p-6 sm:p-8 shadow-[8px_8px_0_0_rgba(0,0,0,1)] transition-all hover:shadow-[12px_12px_0_0_rgba(0,0,0,1)] hover:-translate-y-1"
-          >
-            <div className="absolute -top-4 left-6 bg-black text-white px-4 py-1 text-[10px] font-black uppercase tracking-[0.2em] shadow-[4px_4px_0_0_rgba(0,0,0,1)]">
-              {phase.title.split(' - ')[0]}
-            </div>
-            <h3 className="mb-6 text-xl font-black uppercase tracking-tight text-black">
-              {phase.title.split(' - ')[1] || phase.title}
-            </h3>
-            <ul className="space-y-4">
-              {phase.items.map((item) => (
-                <li key={item.id} className="flex items-start gap-4">
-                  <button
-                    onClick={() => toggleItem(item.id)}
-                    className={`mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-[3px] border-black transition-all ${completedItems.includes(item.id)
-                      ? "bg-black shadow-[2px_2px_0_0_rgba(0,0,0,1)]"
-                      : "bg-white shadow-[4px_4px_0_0_rgba(0,0,0,1)] hover:shadow-[2px_2px_0_0_rgba(0,0,0,1)] hover:translate-x-0.5 hover:translate-y-0.5"
-                      }`}
-                  >
-                    {completedItems.includes(item.id) && (
-                      <svg
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        className="h-4 w-4 stroke-white stroke-[3.5] animate-in fade-in zoom-in duration-300"
-                      >
-                        <path d="M3.75 8.25l2.25 2.25 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    )}
-                  </button>
-                  <span
-                    className={`text-sm sm:text-base font-bold leading-snug transition-all ${completedItems.includes(item.id) ? "text-black/30 line-through decoration-[3px]" : "text-black/80"
-                      }`}
-                  >
-                    {item.text}
-                  </span>
-                </li>
-              ))}
+      </p>
+      {phases.map((phase) => {
+        const [step, name] = phase.title.split(" - ")
+        return (
+          <section key={phase.title}>
+            <p className="mono-tag signal-tag">{step}</p>
+            <h3 className="heading-xs">{name}</h3>
+            <ul>
+              {phase.items.map((item) => {
+                const done = completed.includes(item.id)
+                return (
+                  <li key={item.id}>
+                    <label>
+                      <input type="checkbox" className="check" checked={done} onChange={() => toggle(item.id)} />
+                      <span className={done ? "is-done" : undefined}>{item.text}</span>
+                    </label>
+                  </li>
+                )
+              })}
             </ul>
-          </div>
-        ))}
-      </div>
+          </section>
+        )
+      })}
     </div>
-
   )
 }
