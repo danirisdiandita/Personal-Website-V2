@@ -994,9 +994,9 @@
 
 /* Articles */
 
-.article {
-  max-width: 720px;
-  margin: 0 auto;
+.article h1,
+.prose > :not(.terminal, .checklist, table) {
+  max-width: min(100%, 720px);
 }
 
 .article-meta {
@@ -1190,8 +1190,6 @@
 /* PStack Flashcard */
 
 .flash-page {
-  max-width: 800px;
-  margin: 0 auto;
   padding-top: 40px;
   padding-bottom: var(--section-y);
 }
@@ -1392,6 +1390,11 @@
 
 .flash-notice {
   margin-bottom: 12px;
+}
+
+.flash-card :is(h2, p),
+.flash-notes p {
+  max-width: 720px;
 }
 
 .flash-notes {

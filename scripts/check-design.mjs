@@ -61,6 +61,34 @@ const checkRoutes = width => withPage(width, async page => {
   }
 })
 
+const checkPageWidth = () => withPage(1920, async page => {
+  for (const route of [...routes, '/articles/golang-wasm-nextjs', '/articles/the-perfect-tiktok-setup', '/missing-page']) {
+    await page.goto(`${baseURL}${route}`, { waitUntil: 'networkidle' })
+    const wrong = await page.evaluate(() => {
+      const edges = element => {
+        const box = element.getBoundingClientRect()
+        const style = getComputedStyle(element)
+        return [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)]
+      }
+      const boxes = [...document.querySelectorAll('.gut')].map(element => [element.className, ...edges(element)])
+      const pageBlocks = [...document.querySelectorAll('main.gut > *')].map(element => {
+        const box = element.getBoundingClientRect()
+        return [element.className || element.tagName, box.left, box.right]
+      })
+      const off = (value, edge) => Math.abs(value - edge) > 1
+      return [
+        ...boxes.filter(([, left, right]) => off(left, 360) || off(right, 1560)),
+        ...pageBlocks.filter(([, left, right]) => off(left, 360) || right > 1561),
+        ...(pageBlocks.length && pageBlocks.every(([, , right]) => off(right, 1560)) ? ['No block fills the page width'] : []),
+      ]
+    })
+    assert.deepEqual(wrong, [], `${route} content is 1200px wide and centred`)
+    assert.equal(Math.round((await page.locator('h1').boundingBox()).x), 360, `${route} heading starts at the page edge`)
+    await page.screenshot({ path: path.join(output, `width${route.replaceAll('/', '_')}-1920.png`) })
+    results.push({ route, check: 'page width', status: 'PASS' })
+  }
+})
+
 const checkDownloads = route => withPage(375, async page => {
   await page.goto(`${baseURL}${route}`, { waitUntil: 'networkidle' })
   for (const format of ['PDF', 'DOCX']) {
@@ -303,6 +331,7 @@ const groups = [
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '/pstack:poteto-mode')
     results.push({ flashcard: 'Share and copy', status: 'PASS' })
   }, { ...phone(375, 667), permissions: ['clipboard-read', 'clipboard-write'] }),
+  checkPageWidth,
   () => checkRoutes(1440),
   () => checkRoutes(375),
   async () => {
