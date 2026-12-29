@@ -401,12 +401,14 @@ const groups = [
     assert.equal(await stores.count(), 2)
     assert.match(await stores.nth(0).getAttribute('href'), /^https:\/\/apps.apple.com\//)
     assert.equal(await stores.nth(1).getAttribute('href'), 'https://play.google.com/store/apps/details?id=com.yuzu.gitu')
-    await page.getByRole('button', { name: 'All', exact: true }).click()
+    assert.equal(await page.getByRole('button', { name: 'All', exact: true }).getAttribute('aria-pressed'), 'true', 'All is selected first')
     assert.equal(await page.locator('.project-card').count(), 15)
     await page.getByRole('button', { name: 'Lead + Individual Contributor', exact: true }).click()
     assert.equal(await page.locator('.project-card').count(), 8)
     await page.getByRole('button', { name: 'Built Solo', exact: true }).click()
     assert.equal(await page.locator('.project-card').count(), 7)
+    await page.getByRole('button', { name: 'All', exact: true }).click()
+    assert.equal(await page.locator('.project-card').count(), 15)
     results.push({ interaction: 'Product filters and ordered store links', status: 'PASS' })
   }),
   () => withPage(375, async page => {

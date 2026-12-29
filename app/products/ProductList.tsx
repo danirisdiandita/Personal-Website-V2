@@ -23,7 +23,7 @@ const filters = {
 type Filter = keyof typeof filters
 
 export function ProductList() {
-  const [selected, setSelected] = useState<Filter>('Built Solo')
+  const [selected, setSelected] = useState<Filter>('All')
 
   return (
     <>
