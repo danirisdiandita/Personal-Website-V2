@@ -1,89 +1,116 @@
 import type { CVData } from '@/lib/cv-types'
 
 function CVText({ text }: { text: string }) {
-  return text.split(/(https?:\/\/[^\s<>"()]+)/g).map((part, index) =>
-    /^https?:\/\//.test(part) ? (
-      <a key={index} href={part} className="text-link break-words" target="_blank" rel="noopener noreferrer">
-        {part}
-      </a>
-    ) : part,
+  return text.split(/(https?:\/\/[^\s<>"()]*[^\s<>"().,:;])/g).map((part, index) =>
+    /^https?:\/\//.test(part) ? <CVLink key={index} label={part} url={part} /> : part,
+  )
+}
+
+function CVLink({ label, url }: { label: string; url: string }) {
+  const external = url.startsWith('http')
+  return (
+    <a
+      href={url}
+      className="text-link"
+      target={external ? '_blank' : undefined}
+      rel={external ? 'noopener noreferrer' : undefined}
+    >
+      {label}
+    </a>
+  )
+}
+
+function CVSection({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section className="cv-section" aria-labelledby={id}>
+      <h2 id={id} className="display-s">{title}</h2>
+      {children}
+    </section>
   )
 }
 
 export function CVSections({ data }: { data: CVData }) {
   return (
-    <div className="space-y-12">
-      <section className="cv-section" aria-labelledby="work-history">
-        <h2 id="work-history" className="section-heading">Work experience</h2>
-        <div className="mt-6">
+    <>
+      <CVSection id="work-history" title="Work experience">
+        <div>
           {data.experiences.map((experience) => (
-            <article key={`${experience.company}-${experience.period}`} className="experience-entry">
-              <p className="experience-date">{experience.period}</p>
-              <div className="experience-content">
-                <h3 className="text-lg font-semibold tracking-tight">{experience.title}</h3>
-                <p className="mt-1 font-medium text-[var(--accent)]">{experience.company}</p>
-                <ul className="experience-highlights mt-5 space-y-3">
-                  {experience.highlights.map((highlight) => <li key={highlight}><CVText text={highlight} /></li>)}
-                </ul>
+            <article key={`${experience.company}-${experience.period}`} className="cv-entry">
+              <div className="cv-entry-head">
+                <div>
+                  <h3 className="heading-xs">{experience.title}</h3>
+                  <p className="muted">{experience.company}</p>
+                </div>
+                <p className="mono-tag muted">{experience.period}</p>
               </div>
+              <ul className="cv-list">
+                {experience.highlights.map((highlight) => <li key={highlight}><CVText text={highlight} /></li>)}
+              </ul>
             </article>
           ))}
         </div>
-      </section>
+      </CVSection>
       {!!data.projects?.length && (
-        <section className="cv-section" aria-labelledby="cv-projects">
-          <h2 id="cv-projects" className="section-heading">Selected projects</h2>
-          <div className="mt-6 space-y-6">
+        <CVSection id="cv-projects" title="Projects">
+          <div className="cv-rows">
             {data.projects.map((project) => (
               <article key={project.title}>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-semibold">{project.url ? <a href={project.url} className="text-link" target="_blank" rel="noopener noreferrer">{project.title}</a> : project.title}</h3>
-                  <p className="muted text-sm">{project.period}</p>
+                <div className="cv-entry-head">
+                  <h3 className="heading-xs">
+                    {project.url ? <CVLink label={project.title} url={project.url} /> : project.title}
+                  </h3>
+                  <p className="mono-tag muted">{project.period}</p>
                 </div>
-                <p className="muted mt-2 text-sm leading-7"><CVText text={project.description} /></p>
+                <p className="body-s muted"><CVText text={project.description} /></p>
               </article>
             ))}
           </div>
-        </section>
+        </CVSection>
       )}
-      <section className="cv-section" aria-labelledby="technical-skills">
-        <h2 id="technical-skills" className="section-heading">Technical skills</h2>
-        <dl className="skills-grid mt-6">
-          {data.skills.map((skill) => <div key={skill.category}><dt className="text-sm font-semibold">{skill.category}</dt><dd className="muted mt-2 text-sm leading-7">{skill.items}</dd></div>)}
+      <CVSection id="technical-skills" title="Technical skills">
+        <dl className="cv-skills">
+          {data.skills.map((skill) => (
+            <div key={skill.category}>
+              <dt className="mono-tag muted">{skill.category}</dt>
+              <dd>{skill.items}</dd>
+            </div>
+          ))}
         </dl>
-      </section>
-      <section className="cv-section" aria-labelledby="education">
-        <h2 id="education" className="section-heading">Education</h2>
-        <div className="mt-6 space-y-6">
+      </CVSection>
+      <CVSection id="education" title="Education">
+        <div className="cv-rows">
           {data.education.map((education) => (
             <article key={`${education.school}-${education.degree}`}>
-              <h3 className="font-semibold">{education.school}</h3>
-              <p className="muted mt-1 text-sm leading-7">{education.degree}</p>
-              <p className="muted text-sm">{education.grade}</p>
+              <div className="cv-entry-head">
+                <h3 className="heading-xs">{education.school}</h3>
+                <p className="mono-tag muted">{education.grade}</p>
+              </div>
+              <p className="body-s muted">{education.degree}</p>
             </article>
           ))}
         </div>
-      </section>
+      </CVSection>
       {!!data.certifications?.length && (
-        <section className="cv-section" aria-labelledby="certifications">
-          <h2 id="certifications" className="section-heading">Certifications</h2>
-          <ul className="muted mt-6 space-y-3 text-sm leading-7">{data.certifications.map((certification) => <li key={certification}>{certification}</li>)}</ul>
-        </section>
+        <CVSection id="certifications" title="Certifications">
+          <ul className="cv-rows">
+            {data.certifications.map((certification) => <li key={certification}>{certification}</li>)}
+          </ul>
+        </CVSection>
       )}
       {data.publications.length > 0 && (
-        <section className="cv-section" aria-labelledby="publications">
-          <h2 id="publications" className="section-heading">Publications &amp; open source</h2>
-          <ul className="mt-6 space-y-3 text-sm">{data.publications.map((publication) => <li key={publication.url}><a href={publication.url} className="text-link" target="_blank" rel="noopener noreferrer">{publication.label}</a></li>)}</ul>
-        </section>
+        <CVSection id="publications" title="Publications and open source">
+          <ul className="cv-rows">
+            {data.publications.map((publication) => <li key={publication.url}><CVLink {...publication} /></li>)}
+          </ul>
+        </CVSection>
       )}
       {data.links.length > 0 && (
-        <section className="cv-section" aria-labelledby="cv-links">
-          <h2 id="cv-links" className="section-heading">Find me online</h2>
-          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm">
-            {data.links.map((link) => <li key={link.url}><a href={link.url} className="text-link" target={link.url.startsWith('http') ? '_blank' : undefined} rel={link.url.startsWith('http') ? 'noopener noreferrer' : undefined}>{link.label}</a></li>)}
+        <CVSection id="cv-links" title="Links">
+          <ul className="cv-links">
+            {data.links.map((link) => <li key={link.url}><CVLink {...link} /></li>)}
           </ul>
-        </section>
+        </CVSection>
       )}
-    </div>
+    </>
   )
 }
