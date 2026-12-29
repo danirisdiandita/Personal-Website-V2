@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
+import { DECK } from '../lib/pstack-flashcard/deck.ts'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || '/tmp/portfolio-qa/node_modules/playwright')
@@ -32,10 +33,11 @@ async function rawColours() {
   return found
 }
 
-async function withPage(width, run) {
-  const context = await browser.newContext({ viewport: { width, height: 1000 }, acceptDownloads: true })
+async function withPage(width, run, options = {}) {
+  const context = await browser.newContext({ viewport: { width, height: 1000 }, acceptDownloads: true, ...options })
   const page = await context.newPage()
   page.on('pageerror', error => errors.push(error.message))
+  if (options.isMobile) page.on('console', message => message.type() === 'error' && errors.push(message.text()))
   try {
     await run(page)
   } finally {
@@ -43,7 +45,7 @@ async function withPage(width, run) {
   }
 }
 
-const routes = ['/', '/experiences', '/products', '/articles', '/tools', '/tools/working-timezone', '/job-posting']
+const routes = ['/', '/experiences', '/products', '/articles', '/tools', '/tools/working-timezone', '/tools/pstack-flashcard', '/job-posting']
 
 const checkRoutes = width => withPage(width, async page => {
   for (const route of routes) {
@@ -74,7 +76,233 @@ const checkDownloads = route => withPage(375, async page => {
   }
 })
 
+const phone = (width, height) => ({ viewport: { width, height }, isMobile: true, hasTouch: true })
+const flashcardURL = `${baseURL}/tools/pstack-flashcard`
+const flashcard = page => ({
+  question: page.locator('.flash-question'),
+  command: page.locator('.flash-command p'),
+  show: page.getByRole('button', { name: 'Show answer' }),
+  rating: name => page.getByRole('button', { name: new RegExp(`^${name}`) }),
+  stat: name => page.locator('.flash-stats div').filter({ hasText: name }).locator('dd').innerText(),
+  shot: name => page.screenshot({ path: path.join(output, `flash-${name}-${page.viewportSize().width}.png`) }),
+})
+const storageKey = 'pstack-flashcard'
+const seenCard = (due, reviewed) => ({
+  due: new Date(due).toISOString(), last_review: new Date(reviewed).toISOString(),
+  stability: 8, difficulty: 5, elapsed_days: 0, scheduled_days: 8, learning_steps: 0, reps: 1, lapses: 0, state: 2,
+})
+const seed = (page, cards, extra = {}) => page.addInitScript(([key, value]) => {
+  if (!localStorage.getItem(key)) localStorage.setItem(key, value)
+}, [storageKey, JSON.stringify({ version: 1, cards, newCards: { date: '', introduced: 0, limit: 10 }, platform: 'claude', ...extra })])
+const seenExcept = (name, now) => Object.fromEntries(
+  DECK.filter(card => card.name !== name).map(card => [card.name, seenCard(now + 8 * 86400000, now - 86400000)]),
+)
+
+const checkFlashcardFit = (width, height) => withPage(width, async page => {
+  const card = flashcard(page)
+  const longest = field => DECK.reduce((a, b) => (b[field].length > a[field].length ? b : a)).name
+  const principle = 'principle-migrate-callers-then-delete-legacy-apis'
+  await page.goto(flashcardURL, { waitUntil: 'networkidle' })
+  await page.evaluate(() => { history.scrollRestoration = 'manual' })
+  for (const [label, name] of [['longest-question', longest('usage')], ['longest-answer', longest('description')], ['principle', principle]]) {
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [storageKey, JSON.stringify({
+      version: 1, cards: seenExcept(name, Date.now()), newCards: { date: '', introduced: 0, limit: 10 }, platform: 'codex',
+    })])
+    await page.reload({ waitUntil: 'networkidle' })
+    const question = await card.question.boundingBox()
+    const show = await card.show.boundingBox()
+    assert.equal(await page.evaluate(() => scrollY), 0)
+    assert(question.y + question.height <= show.y, `${label} question fits above the button at ${width}x${height}`)
+    assert(show.y + show.height <= height, `Show answer is in view at ${width}x${height}`)
+    await card.shot(`front-${label}`)
+    await card.show.click()
+    assert.equal(await card.command.innerText(), `$pstack:${name}`)
+    await page.waitForTimeout(250)
+    await card.shot(`back-${label}`)
+    for (const rating of ['Again', 'Hard', 'Good', 'Easy']) {
+      const box = await card.rating(rating).boundingBox()
+      assert(box.height >= 48 && box.width >= 44, `${rating} is big enough to tap`)
+      assert(box.y >= 0 && box.y + box.height <= height, `${rating} is in view at ${width}x${height}`)
+    }
+    const small = await page.locator('main button').evaluateAll(buttons =>
+      buttons.filter(button => button.offsetHeight < 44 || button.offsetWidth < 44).map(button => button.textContent))
+    assert.deepEqual(small, [], 'Tap targets under 44px')
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label} overflow at ${width}px`)
+    const link = page.getByRole('link', { name: 'Read the full skill on GitHub' })
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    const [linkBox, barBox] = [await link.boundingBox(), await page.locator('.flash-actions').boundingBox()]
+    assert(linkBox.y + linkBox.height <= barBox.y, 'The rating bar covers nothing at the end of the page')
+    await card.rating('Again').evaluate(button => button.click())
+    const next = await card.question.boundingBox()
+    assert(next.y >= 40 && next.y + next.height <= (await card.show.boundingBox()).y, 'Rating brings the next question into view')
+  }
+  results.push({ flashcard: `Card and controls fit at ${width}x${height}`, status: 'PASS' })
+}, phone(width, height))
+
 const groups = [
+  () => checkFlashcardFit(375, 667),
+  () => checkFlashcardFit(320, 568),
+  () => withPage(375, async page => {
+    const card = flashcard(page)
+    await page.addInitScript(() => {
+      window.shifts = 0
+      new PerformanceObserver(list => list.getEntries().forEach(entry => { window.shifts += entry.value }))
+        .observe({ type: 'layout-shift', buffered: true })
+    })
+    await page.goto(flashcardURL, { waitUntil: 'networkidle' })
+    assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), 'PStack Flashcard')
+    assert.match(await card.question.innerText(), /^The skill for starting any non-trivial task/)
+    assert.equal(await page.evaluate(() => window.shifts), 0, 'Loading progress shifts nothing')
+    await card.shot('front')
+
+    const { x, y, width, height } = await card.show.boundingBox()
+    await page.touchscreen.tap(x + width * 0.6, y + height / 2)
+    await page.touchscreen.tap(x + width * 0.6, y + height / 2)
+    assert.equal(await card.command.innerText(), '/pstack:poteto-mode', 'A double tap on Show answer does not rate the card')
+    assert.equal(await card.stat('New left'), '10')
+    await page.reload({ waitUntil: 'networkidle' })
+
+    await card.question.tap()
+    assert.equal(await card.command.innerText(), '/pstack:poteto-mode')
+    assert.match(await page.locator('.flash-answer pre').innerText(), /^\/pstack:poteto-mode this pr has/)
+    await page.getByRole('button', { name: 'Codex', exact: true }).tap()
+    assert.equal(await card.command.innerText(), '$pstack:poteto-mode')
+    assert(await page.getByText('$pstack-for-codex:poteto-mode').isVisible(), 'Codex note')
+    await page.reload({ waitUntil: 'networkidle' })
+    await card.show.tap()
+    assert.equal(await card.command.innerText(), '$pstack:poteto-mode', 'Platform survives reload')
+
+    await card.rating('Good').tap()
+    const second = await card.question.innerText()
+    assert.match(second, /^The skill for asking which pstack skill/)
+    assert.equal(await card.stat('New left'), '9')
+    await page.reload({ waitUntil: 'networkidle' })
+    assert.equal(await card.question.innerText(), second, 'Rating survives reload')
+    assert.equal(await card.stat('Due'), '1')
+
+    for (let left = 9; left > 0; left -= 1) {
+      await card.show.tap()
+      await card.rating('Easy').tap()
+    }
+    await card.show.tap()
+    await card.rating('Good').tap()
+    assert.equal(await card.question.innerText(), "You're done for now")
+    assert(await page.getByText('You studied 10 cards today.').isVisible())
+    assert(await page.getByText('Your next card is due tomorrow.').isVisible())
+    assert.equal(await card.stat('Learned'), '10 / 60')
+    await card.shot('finished')
+    await page.getByRole('button', { name: 'Learn 10 more' }).tap()
+    assert.match(await card.question.innerText(), /^The skill for/)
+    assert.equal(await card.stat('New left'), '10')
+
+    await page.getByRole('button', { name: 'Reset progress' }).tap()
+    await page.getByRole('button', { name: 'Keep progress' }).tap()
+    assert.equal(await card.stat('Learned'), '10 / 60', 'Reset can be cancelled')
+    await page.getByRole('button', { name: 'Reset progress' }).tap()
+    await page.getByRole('button', { name: 'Delete progress' }).tap()
+    assert.equal(await card.stat('Learned'), '0 / 60')
+    assert.match(await card.question.innerText(), /^The skill for starting any non-trivial task/)
+    results.push({ flashcard: 'Study session, platform, reload, finish and reset', status: 'PASS' })
+  }, phone(375, 667)),
+  () => withPage(1440, async page => {
+    const card = flashcard(page)
+    const focused = selector => page.evaluate(value => document.activeElement.matches(value), selector)
+    await page.goto(flashcardURL, { waitUntil: 'networkidle' })
+    await page.keyboard.press('3')
+    assert(await card.show.isVisible(), 'Rating keys do nothing on the front')
+    await page.keyboard.press('Space')
+    assert.equal(await card.command.innerText(), '/pstack:poteto-mode')
+    assert(await focused('.flash-command p'), 'Focus moves to the answer')
+    await page.waitForTimeout(250)
+    await card.shot('back')
+    await page.keyboard.press('3')
+    assert.match(await card.question.innerText(), /^The skill for asking/)
+    assert(await focused('.flash-question'), 'Focus moves to the next question')
+    await page.keyboard.press('Enter')
+    assert.equal(await card.command.innerText(), '/pstack:poteto-help')
+    await card.rating('Easy').focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await card.stat('New left'), '8', 'Enter on a rating rates once')
+    assert(await card.show.isVisible(), 'Enter on a rating does not reveal the next card')
+    await card.show.focus()
+    await page.keyboard.press('Space')
+    assert(await card.rating('Good').isVisible())
+    await page.getByRole('button', { name: 'Codex', exact: true }).focus()
+    await page.keyboard.press('Space')
+    assert.equal(await card.command.innerText(), '$pstack:setup-pstack')
+    results.push({ flashcard: 'Keyboard and focus', status: 'PASS' })
+  }),
+  () => withPage(375, async page => {
+    const card = flashcard(page)
+    const start = new Date(2026, 5, 10, 9, 0).getTime()
+    await page.clock.install({ time: start })
+    await seed(page, { how: { ...seenCard(start + 5 * 60000, start), state: 1 } })
+    await page.goto(flashcardURL, { waitUntil: 'networkidle' })
+    const held = await card.question.innerText()
+    assert.match(held, /^The skill for starting any/)
+    await page.clock.runFor(6 * 60000)
+    assert.equal(await card.question.innerText(), held, 'A card that falls due does not replace the one on screen')
+
+    const other = await page.context().newPage()
+    await other.clock.install({ time: start + 6 * 60000 })
+    await other.goto(flashcardURL, { waitUntil: 'networkidle' })
+    const otherCard = flashcard(other)
+    assert.match(await otherCard.question.innerText(), /^The skill for getting a walkthrough/)
+    await otherCard.show.tap()
+    await otherCard.rating('Easy').tap()
+    await page.waitForFunction(() => document.querySelector('.flash-stats dd').textContent === '0')
+    assert.equal(await card.question.innerText(), held, 'Another tab rating a card leaves this one alone')
+    await otherCard.show.tap()
+    assert.equal(await otherCard.command.innerText(), '/pstack:poteto-mode')
+    await otherCard.rating('Easy').tap()
+    await page.waitForFunction(text => document.querySelector('.flash-question').innerText !== text, held)
+    assert.match(await card.question.innerText(), /^The skill for asking/, 'A card rated in another tab moves on')
+    results.push({ flashcard: 'The card on screen stays put', status: 'PASS' })
+  }, phone(375, 667)),
+  () => withPage(375, async page => {
+    const card = flashcard(page)
+    const start = new Date(2026, 5, 10, 22, 0).getTime()
+    await page.clock.install({ time: start })
+    await seed(page, { ...seenExcept('how', start), how: seenCard(new Date(2026, 5, 11, 15).getTime(), start) })
+    await page.goto(flashcardURL, { waitUntil: 'networkidle' })
+    assert(await page.getByText('Your next card is due tomorrow.').isVisible())
+    assert.equal(await page.getByRole('button', { name: /^Learn/ }).count(), 0, 'No unseen cards to learn')
+    await page.clock.runFor(2 * 3600000 + 1000)
+    assert.match(await card.question.innerText(), /^The skill for getting a walkthrough/, 'A due card ends the finished state')
+    results.push({ flashcard: 'A due card arrives while the page is open', status: 'PASS' })
+  }, phone(375, 667)),
+  () => withPage(375, async page => {
+    const card = flashcard(page)
+    await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked', 'SecurityError') } }))
+    await page.goto(flashcardURL, { waitUntil: 'networkidle' })
+    assert(await page.getByText("Progress can't be saved in this browser.").isVisible())
+    await card.show.tap()
+    await card.rating('Good').tap()
+    assert.match(await card.question.innerText(), /^The skill for asking/)
+    await card.shot('blocked')
+    results.push({ flashcard: 'Works with storage blocked', status: 'PASS' })
+  }, phone(375, 667)),
+  () => withPage(375, async page => {
+    const toast = text => page.locator('[data-sonner-toast]').filter({ hasText: text })
+    await page.addInitScript(() => {
+      window.shared = []
+      navigator.share = async data => { window.shared.push(data); throw new DOMException('Cancelled', 'AbortError') }
+    })
+    await page.goto(`${flashcardURL}?from=test`, { waitUntil: 'networkidle' })
+    const share = page.getByRole('button', { name: 'Share this page' })
+    await share.tap()
+    assert.deepEqual(await page.evaluate(() => window.shared), [{ title: 'PStack Flashcard', url: flashcardURL }])
+    assert.equal(await page.locator('[data-sonner-toast]').count(), 0, 'A cancelled share is silent')
+    await page.evaluate(() => { navigator.share = undefined })
+    await share.tap()
+    await toast('Link copied').waitFor()
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), flashcardURL)
+    await page.getByRole('button', { name: 'Show answer' }).tap()
+    await page.getByRole('button', { name: 'Copy command' }).tap()
+    await toast('Command copied').waitFor()
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '/pstack:poteto-mode')
+    results.push({ flashcard: 'Share and copy', status: 'PASS' })
+  }, { ...phone(375, 667), permissions: ['clipboard-read', 'clipboard-write'] }),
   () => checkRoutes(1440),
   () => checkRoutes(375),
   async () => {

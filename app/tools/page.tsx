@@ -4,20 +4,32 @@ import { StoryCard } from '@/components/StoryCard'
 
 const description = 'Small tools I build for everyday work.'
 
+const tools = [
+  {
+    href: '/tools/working-timezone',
+    tag: 'Time',
+    title: 'Working timezone',
+    body: 'Check working hours across timezones.',
+  },
+  {
+    href: '/tools/pstack-flashcard',
+    tag: 'Learning',
+    title: 'PStack Flashcard',
+    body: 'Learn the pstack skills for Claude Code and Codex with spaced repetition.',
+  },
+]
+
 export const metadata: Metadata = { title: 'Tools', description }
 
 export default function ToolsPage() {
   return (
     <main className="gut page">
       <PageHead title="Tools" lead={description} />
-      <StoryCard
-        href="/tools/working-timezone"
-        index={0}
-        tag="Time"
-        title="Working timezone"
-        body="Check working hours across timezones."
-        heading="h2"
-      />
+      <div className="story-grid">
+        {tools.map((tool, index) => (
+          <StoryCard key={tool.href} {...tool} index={index} heading="h2" />
+        ))}
+      </div>
     </main>
   )
 }
