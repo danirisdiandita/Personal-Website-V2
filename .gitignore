@@ -42,3 +42,5 @@ next-env.d.ts
 /tmp
 # /app/job-posting
 # /lib/cvs
+# local push to-do list, see .agents/worktree.md
+/HANDOFF.md

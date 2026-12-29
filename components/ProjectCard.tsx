@@ -1,51 +1,48 @@
-import { ArrowUpRight, Smartphone } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import type { Project } from '@/app/products/data'
 
-export function ProjectCard({ project }: { project: Project }) {
-  const initials = project.title.split(/[\s:-]+/).slice(0, 2).map((word) => word[0]).join('')
+const stores = [
+  { key: 'appStoreUrl', label: 'App Store' },
+  { key: 'googlePlayUrl', label: 'Google Play' },
+] as const
 
+export function ProjectCard({ project }: { project: Project }) {
   return (
-    <article className="project-card" data-project={project.slug}>
-      <div className="project-topline">
-        <span className="project-mark" aria-hidden="true">{initials}</span>
-        <span className={`badge ${project.status === 'Running' ? 'badge-active' : ''}`}>
-          {project.status === 'Running' && <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />}
+    <article className="project-card">
+      <div className="card-top mono-tag">
+        <span className="project-status" data-running={project.status === 'Running' || undefined}>
           {project.status}
         </span>
+        <span className="muted">{project.year}</span>
       </div>
-      <div>
-        <h3 className="text-lg font-semibold tracking-tight leading-snug">{project.title}</h3>
-        {project.domain && (
-          <a href={`https://${project.domain}`} target="_blank" rel="noopener noreferrer" className="text-link mt-2 inline-flex items-center gap-1.5 text-sm break-all">
-            {project.domain}<ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+      <h2 className="display-s">{project.title}</h2>
+      <p className="body-s muted">{project.description}</p>
+      {project.domain && (
+        <p className="body-s">
+          <a href={`https://${project.domain}`} target="_blank" rel="noopener noreferrer" className="text-link">
+            {project.domain}
           </a>
-        )}
-      </div>
-      <p className="muted text-sm leading-relaxed">{project.description}</p>
+        </p>
+      )}
       {(project.appStoreUrl || project.googlePlayUrl) && (
-        <div className="flex flex-wrap gap-2" aria-label={`${project.title} downloads`}>
-          {project.appStoreUrl && (
-            <a href={project.appStoreUrl} target="_blank" rel="noopener noreferrer" className="button button-secondary text-sm">
-              <Smartphone className="size-4" aria-hidden="true" />App Store<ArrowUpRight className="size-3.5" aria-hidden="true" />
+        <div className="actions">
+          {stores.map(({ key, label }) => project[key] && (
+            <a key={key} href={project[key]} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-ghost-dark">
+              {label}
+              <ArrowUpRight aria-hidden="true" />
             </a>
-          )}
-          {project.googlePlayUrl && (
-            <a href={project.googlePlayUrl} target="_blank" rel="noopener noreferrer" className="button button-secondary text-sm">
-              <Smartphone className="size-4" aria-hidden="true" />Google Play<ArrowUpRight className="size-3.5" aria-hidden="true" />
-            </a>
-          )}
+          ))}
         </div>
       )}
-      <div className="flex flex-wrap gap-1.5">
-        {project.techStack.map((tech) => <span key={tech} className="tag">{tech}</span>)}
-      </div>
-      <div className="project-meta">
-        <div className="flex flex-col gap-1">
-          {project.userCount && <span>{project.userCount}</span>}
+      <ul className="project-tech mono-tag" aria-label="Technology">
+        {project.techStack.map((tech) => <li key={tech}>{tech}</li>)}
+      </ul>
+      {(project.role || project.userCount) && (
+        <p className="project-meta body-s">
           {project.role && <span>{project.role}</span>}
-        </div>
-        <span>{project.year}</span>
-      </div>
+          {project.userCount && <span className="muted">{project.userCount}</span>}
+        </p>
+      )}
     </article>
   )
 }

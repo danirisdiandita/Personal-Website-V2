@@ -1,45 +1,54 @@
 import Link from 'next/link'
+import { contactHref } from '@/constant/contact'
+import { CVData } from '@/constant/cv_2026_05_09'
+import { pages, profiles } from '@/constant/site'
 
-import { ContainerInner, ContainerOuter } from '@/components/Container'
-
-function NavLink({
-  href,
-  children,
-}: {
-  href: string
-  children: React.ReactNode
-}) {
-  return (
-    <Link
-      href={href}
-      className="transition hover:text-teal-500 dark:hover:text-teal-400"
-    >
-      {children}
-    </Link>
-  )
-}
+const elsewhere = [
+  { href: profiles.github, label: 'GitHub' },
+  { href: profiles.linkedin, label: 'LinkedIn' },
+  { href: profiles.x, label: 'X' },
+]
 
 export function Footer() {
+  const { name, location } = CVData.personalInfo
+
   return (
-    <footer className="mt-32 flex-none">
-      <ContainerOuter>
-        <div className="border-t border-zinc-100 pb-16 pt-10 dark:border-zinc-700/40">
-          <ContainerInner>
-            <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
-              <div className="flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                <NavLink href="/about">About</NavLink>
-                <NavLink href="/projects">Projects</NavLink>
-                {/* <NavLink href="/speaking">Speaking</NavLink>
-                <NavLink href="/uses">Uses</NavLink> */}
-              </div>
-              <p className="text-sm text-zinc-400 dark:text-zinc-500">
-                &copy; {new Date().getFullYear()} Norma Dani Risdiandita. All rights
-                reserved.
-              </p>
-            </div>
-          </ContainerInner>
+    <footer className="gut footer">
+      <div className="footer-cta">
+        <h2 className="display-m">Have a role or a product in mind?</h2>
+        <a className="btn btn-signal" href={contactHref}>
+          Get in touch
+        </a>
+      </div>
+      <div className="footer-grid">
+        <div>
+          <p className="wordmark">{name}</p>
+          <p className="muted">{location}</p>
         </div>
-      </ContainerOuter>
+        <nav aria-labelledby="footer-pages">
+          <h2 id="footer-pages" className="mono-tag footer-heading">Pages</h2>
+          <ul>
+            {pages.map(({ href, label }) => (
+              <li key={href}>
+                <Link href={href}>{label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <nav aria-labelledby="footer-elsewhere">
+          <h2 id="footer-elsewhere" className="mono-tag footer-heading">Elsewhere</h2>
+          <ul>
+            {elsewhere.map(({ href, label }) => (
+              <li key={href}>
+                <a href={href} target="_blank" rel="noopener noreferrer">
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+      <p className="caption footer-note">© {new Date().getFullYear()} {name}</p>
     </footer>
   )
 }
