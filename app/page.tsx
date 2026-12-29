@@ -1,12 +1,15 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArticleRow } from '@/components/ArticleRow'
+import { RoleRoll } from '@/components/RoleRoll'
 import { GitHubIcon, LinkedInIcon, XIcon } from '@/components/SocialIcons'
 import { WorkRail } from '@/components/WorkRail'
 import { CVData } from '@/constant/cv_2026_05_09'
 import { profiles } from '@/constant/site'
 import { getAllArticles } from '@/lib/articles'
 import { projects } from './products/data'
+
+const roles = ['software engineer', 'ML engineer', 'AI engineer']
 
 const socials = [
   { href: profiles.x, label: 'X', Icon: XIcon },
@@ -26,9 +29,7 @@ function Hero() {
       <div className="gut hero-main">
         <div className="hero-copy">
           <h1 className="display-xl">
-            Norma Dani Risdiandita,
-            <br />
-            <span className="hero-accent">software engineer.</span>
+            Norma Dani Risdiandita, <RoleRoll roles={roles} />
           </h1>
           <p className="body-l hero-lead">
             I&apos;ve co-founded and joined startups, taking products from 0 to 1 and scaling them from 1 to

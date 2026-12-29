@@ -332,6 +332,46 @@ const groups = [
     results.push({ flashcard: 'Share and copy', status: 'PASS' })
   }, { ...phone(375, 667), permissions: ['clipboard-read', 'clipboard-write'] }),
   checkPageWidth,
+  ...[1440, 1024, 768, 375, 320].map(width => () => withPage(width, async page => {
+    await page.addInitScript(() => {
+      window.shifts = 0
+      new PerformanceObserver(list => list.getEntries().forEach(entry => { window.shifts += entry.value }))
+        .observe({ type: 'layout-shift', buffered: true })
+    })
+    await page.goto(baseURL, { waitUntil: 'networkidle' })
+    const seen = await page.evaluate(() => new Promise(resolve => {
+      const frame = document.querySelector('.role-roll').getBoundingClientRect()
+      const rows = [...document.querySelectorAll('.role-roll-column > span')]
+      const order = []
+      const started = performance.now()
+      const look = () => {
+        const row = rows.find(item => Math.abs(item.getBoundingClientRect().top - frame.top) < 0.5)
+        if (row && row.innerText !== order.at(-1)) order.push(row.innerText)
+        if (performance.now() - started > 11500) resolve(order)
+        else requestAnimationFrame(look)
+      }
+      look()
+    }))
+    const loop = ['software engineer.', 'ML engineer.', 'AI engineer.', 'ML engineer.']
+    const start = loop.findIndex((role, index) => role === seen[0] && loop[(index + 1) % 4] === seen[1])
+    assert(seen.length >= 4 && start >= 0, `Roles roll at ${width}px, saw ${seen}`)
+    seen.forEach((role, index) => assert.equal(role, loop[(start + index) % 4], `Role order at ${width}px, saw ${seen}`))
+    const fits = await page.evaluate(() => [...document.querySelectorAll('.role-roll-column > span')].every(row => row.scrollWidth <= row.clientWidth))
+    assert(fits, `Every role fits at ${width}px`)
+    assert.equal(await page.evaluate(() => window.shifts), 0, `Rolling shifts nothing at ${width}px`)
+    results.push({ hero: `Roles roll at ${width}px`, status: 'PASS' })
+  })),
+  () => withPage(375, async page => {
+    await page.goto(baseURL, { waitUntil: 'networkidle' })
+    await page.getByRole('heading', { level: 1, name: 'Norma Dani Risdiandita, software engineer, ML engineer and AI engineer.', exact: true }).waitFor()
+    const frame = await page.locator('.role-roll').boundingBox()
+    for (const row of await page.locator('.role-roll-column > span').all()) {
+      const box = await row.boundingBox()
+      assert(box.y >= frame.y - 1 && box.y + box.height <= frame.y + frame.height + 1, 'Reduced motion shows every role')
+    }
+    await page.screenshot({ path: path.join(output, 'home-reduced-375.png') })
+    results.push({ hero: 'Reduced motion and heading name', status: 'PASS' })
+  }, { reducedMotion: 'reduce' }),
   () => checkRoutes(1440),
   () => checkRoutes(375),
   async () => {
