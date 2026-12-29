@@ -2,7 +2,10 @@
 
 Follow this for every task that changes files: feature, chore, bug, refactor, docs, anything. Questions that change nothing don't need a worktree.
 
-- The main checkout belongs to the user. Never edit, commit, or switch branches there. The one file you write in it is `HANDOFF.md`.
+- The main checkout always has `local` checked out, so the user sees the latest merged work there. Never leave it on another branch.
+- Edit and commit only in task worktrees. In the main checkout, you only sync, merge finished tasks, install packages and write `HANDOFF.md`.
+- The user may have uncommitted work in the main checkout. Never stash, commit, or discard it. If it blocks a merge, stop and ask.
+- Delete each task worktree and its branch as soon as the task is merged. Keep no other worktrees, and never create one for `local`.
 - Never push, and never merge into `main`. The user does both by hand.
 - All finished work lands on the `local` branch.
 - `local` must always contain the very latest `origin/local`. Sync far more often than feels necessary (see Sync).
@@ -18,19 +21,19 @@ git -C "$ROOT" fetch origin --prune
 if ! git -C "$ROOT" show-ref --verify --quiet refs/heads/local; then
   git -C "$ROOT" branch local origin/local 2>/dev/null || git -C "$ROOT" branch local main
 fi
-[ -d "$WT/_local" ] || git -C "$ROOT" worktree add "$WT/_local" local
+[ "$(git -C "$ROOT" branch --show-current)" = local ] || git -C "$ROOT" switch local
 ```
 
-`_local` is a permanent checkout of `local`, used only for merging. Run Sync now, then create the task worktree from the fresh `local`.
+If `switch` refuses because of uncommitted work, stop and ask the user. Otherwise run Sync, then create the task worktree from the fresh `local`.
 
 ### Sync
 
 ```bash
 git -C "$ROOT" fetch origin --prune
 if git -C "$ROOT" show-ref --verify --quiet refs/remotes/origin/local; then
-  git -C "$WT/_local" merge origin/local
+  git -C "$ROOT" merge origin/local
 fi
-git -C "$WT/_local" merge main
+git -C "$ROOT" merge main
 ```
 
 Then, inside each active task worktree with its work committed, run `git merge local`.
@@ -43,7 +46,7 @@ Sync at all of these points:
 - right before merging a task to `local`, and again right after
 - before writing `HANDOFF.md`
 
-Fix conflicts as soon as a sync shows them. Always merge. Never rebase, reset, or force `local` to make it match. If `origin/local` does not exist yet, the user has not pushed it, so carry on from `local`. If the fetch fails, tell the user that `local` may be behind and note it in `HANDOFF.md`.
+Fix conflicts as soon as a sync shows them. Always merge. Never rebase, reset, or force `local` to make it match. If `origin/local` does not exist yet, the user has not pushed it, so carry on from `local`. If a sync or merge changes `package-lock.json`, run `npm install` in `$ROOT` so the user's checkout still runs. If the fetch fails, tell the user that `local` may be behind and note it in `HANDOFF.md`.
 
 ### Task worktree
 
@@ -78,17 +81,22 @@ Give each dev server its own port, such as `npm run dev -- -p 3001`. Stop every 
 
 Commit on the task branch. Then, in the task worktree:
 
-1. Run Sync, including `git merge local` in this worktree, and fix the task's conflicts here instead of in `_local`. Keep the intent of both sides. If the two sides truly contradict each other, ask the user.
+1. Run Sync, including `git merge local` in this worktree, and fix the task's conflicts here instead of in the main checkout. Keep the intent of both sides. If the two sides truly contradict each other, ask the user.
 2. Run `npm run build` and any check that covers the change. Fix failures before going on.
-3. Run `git -C "$WT/_local" merge --no-ff task/<slug>`. Merge one task at a time. If it conflicts because `local` moved, run `git -C "$WT/_local" merge --abort` and go back to step 1.
+3. Run `git -C "$ROOT" merge --no-ff task/<slug>`. Merge one task at a time. If it conflicts because `local` moved, run `git -C "$ROOT" merge --abort` and go back to step 1.
 
 After the merge succeeds, run Sync again, then clean up:
 
 ```bash
 rm -f "$WT/<slug>/node_modules"
 git -C "$ROOT" worktree remove "$WT/<slug>"
-git -C "$WT/_local" branch -d task/<slug>
+git -C "$ROOT" branch -d task/<slug>
+git -C "$ROOT" worktree prune
+rmdir "$WT" 2>/dev/null
+git -C "$ROOT" worktree list
 ```
+
+The list must show the main checkout on `local`, plus only the tasks still in progress. If you find an older worktree whose branch is already merged into `local` and has no uncommitted changes, remove it too.
 
 If `worktree remove` or `branch -d` refuses, there is unsaved or unmerged work. Look at it, don't force it.
 
@@ -105,11 +113,9 @@ After each merge, update `$ROOT/HANDOFF.md`. It is the user's to-do list for pus
   - Look at: <pages or behaviour to review, or manual steps such as env vars>
 
 ## How to push
-- [ ] `git push origin local`
-- [ ] Commit or stash anything open in the main checkout
-- [ ] `git switch main && git merge local`
 - [ ] `npm run build`
-- [ ] `git push origin main`
+- [ ] `git fetch . local:main`, which moves `main` up to `local` without switching branches
+- [ ] `git push origin local main`
 
 ## Unfinished or blocked
 - <task, its worktree path, and what it needs>
