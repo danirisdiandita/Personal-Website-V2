@@ -137,7 +137,7 @@ On the right, the portrait sits in a frame like a plan's title block: a 1px `--w
 
 ### Work rail
 
-A `display-m` heading with a link to all products and two 36px square arrow buttons. Below it, a scroll-snap rail of 320 × 340px `--paper-2` cards, 12px apart (280 × 300px on mobile). `StoryCard.tsx` draws each card: a signal mono index and a muted mono tag at the top, and a `display-s` title with a `body-s` line of up to five rows at the bottom. Its border turns signal on hover. The tools page uses the same card.
+A `display-m` heading with a link to all products and two 36px square arrow buttons. Below it, a scroll-snap rail of 320 × 340px `--paper-2` cards, 12px apart (280 × 300px on mobile). `StoryCard.tsx` draws each card: a signal mono index and a muted mono tag at the top, and a `display-s` title with a `body-s` line of up to five rows at the bottom. Its border turns signal on hover. The tools page lays the same card out in `.story-grid`, with as many 320px columns as fit. On mobile it is one column of 220px cards.
 
 ### Experience stack
 
@@ -162,6 +162,17 @@ A segmented control: buttons joined in one 1px `--ink-15` frame, the pressed one
 ### Panels and controls
 
 `.panel` is a `--paper-2` block with 40px padding. `.panel-ink` with `.ink-grid` is the dark version. The timezone tool puts a light form panel beside an ink result panel. Controls are 44px tall, on `--white` with a 1px `--ink-15` border, and `Field.tsx` ties each one to its label. Checkboxes are native, with an ink accent.
+
+### PStack Flashcard
+
+A study tool at `/tools/pstack-flashcard` in a centred 720px column. The page head is compact, with a `display-m` title and a `body-s` lead, so the card and its main action fit on a 375 × 667px phone without scrolling.
+
+- **Toolbar.** A segmented control for Claude Code or Codex, mono counts, and a 3px signal bar for the share of cards learned.
+- **Card.** A `--paper-2` block with a signal mono tag. The front question is Geist 500, from 20px to 32px with the screen width, and "The skill for" is muted. The back shows the question at 14px, the command in 18px mono with a copy button, the description, and an example in a terminal block that wraps.
+- **Actions.** One 52px signal button shows the answer. It then becomes four 52px rating buttons in a row, each with its next interval in mono. Good is `btn-signal` and the others are `btn-ghost-dark`. The bar sticks to the bottom of the screen while the card is longer than the screen, and ends below the card.
+- **Movement.** The answer rises 8px and fades in over 200ms. Focus moves to the command after a reveal and to the question after a rating. These two take focus from the script only, so they show no outline.
+
+The deck, the scheduling and the storage are in `lib/pstack-flashcard/`.
 
 ### Articles
 
@@ -189,7 +200,7 @@ Icons come from Lucide at a 1.6px stroke. The X, GitHub and LinkedIn marks are i
 - **Hero.** The headline, lead, buttons, profile links and portrait rise 16px and fade in over 600ms, 60ms apart.
 - **Easing.** `cubic-bezier(0.22, 1, 0.36, 1)` for entrances. 150ms ease-out for hovers.
 - **Rail.** Scroll snap on the cards. The arrows scroll one card smoothly.
-- **Reduced motion.** With `prefers-reduced-motion: reduce`, the hero appears without an entrance and the rail jumps instead of gliding.
+- **Reduced motion.** With `prefers-reduced-motion: reduce`, the hero and the flashcard answer appear without an entrance, and the rail jumps instead of gliding.
 
 ## 9. Voice and content
 
@@ -203,14 +214,14 @@ Icons come from Lucide at a 1.6px stroke. The X, GitHub and LinkedIn marks are i
 - Body text uses `--ink-800` (15.4:1 on `--paper`) or `--grey-500` (5.6:1 on `--paper`, 5.1:1 on `--paper-2`). Text on ink uses `--paper`, `--white-70` or `--white-55`.
 - Signal is never the colour of body text on paper. Text on a signal fill is `--ink`.
 - Main action buttons are 44px tall.
-- Every focusable element shows a 2px `--signal` outline on `:focus-visible`, offset by 3px. Cards in the rail and segmented buttons draw it inside their edge, because their container clips it.
+- Every element you can reach with the keyboard shows a 2px `--signal` outline on `:focus-visible`, offset by 3px. Cards in the rail and segmented buttons draw it inside their edge, because their container clips it.
 - Every page has one `main` landmark and one `h1`.
 - Decorative icons carry `aria-hidden`. Icon-only buttons and links have an `aria-label`. The product filter uses `aria-pressed`.
 - External links open in a new tab with `rel="noopener noreferrer"`.
 
 ## 11. Verify a change
 
-1. Run `npx tsc --noEmit`, `npm run lint` and `npm run build`. Do not run `tsc` during a build, because the build rewrites the types that `tsc` reads.
+1. Run `npm test`, `npx tsc --noEmit`, `npm run lint` and `npm run build`. Do not run `tsc` during a build, because the build rewrites the types that `tsc` reads.
 2. Serve the build on a free port with `npm run start -- -p 3110`.
 3. Run the design check against it. It needs Playwright, which is not a dependency of this project, so point `PLAYWRIGHT_PATH` at an installed copy.
 
@@ -218,5 +229,5 @@ Icons come from Lucide at a 1.6px stroke. The X, GitHub and LinkedIn marks are i
 	PLAYWRIGHT_PATH=/path/to/node_modules/playwright BASE_URL=http://127.0.0.1:3110 QA_OUTPUT=/tmp/design-qa node scripts/check-design.mjs
 	```
 
-	It checks every page at 1440px and 375px, sideways scrolling, raw colours, the mobile menu, the product filter, the timezone tool, every article, saved submissions, CV downloads and browser errors.
+	It checks every page at 1440px and 375px, sideways scrolling, raw colours, the mobile menu, the product filter, the timezone tool, the flashcards, every article, saved submissions, CV downloads and browser errors.
 4. Look at the screenshots in `QA_OUTPUT` at both widths.

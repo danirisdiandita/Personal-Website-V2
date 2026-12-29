@@ -101,8 +101,8 @@
 
 @layer components {
   .gut {
-    padding-left: var(--gutter);
-    padding-right: var(--gutter);
+    padding-left: max(var(--gutter), env(safe-area-inset-left));
+    padding-right: max(var(--gutter), env(safe-area-inset-right));
   }
 
   .ink-grid {
