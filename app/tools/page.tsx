@@ -17,6 +17,12 @@ const tools = [
     title: 'PStack Flashcard',
     body: 'Learn the pstack skills for Claude Code and Codex with spaced repetition.',
   },
+  {
+    href: '/tools/ml-flashcard',
+    tag: 'Learning',
+    title: 'ML Flashcard',
+    body: 'Rehearse for a machine learning interview, with formulas, derivations and code.',
+  },
 ]
 
 export const metadata: Metadata = { title: 'Tools', description }
