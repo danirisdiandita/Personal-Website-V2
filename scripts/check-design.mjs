@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
+import { DECK as ML_DECK, TOPIC_NAMES } from '../lib/ml-flashcard/deck.ts'
 import { DECK } from '../lib/pstack-flashcard/deck.ts'
 
 const require = createRequire(import.meta.url)
@@ -45,7 +46,7 @@ async function withPage(width, run, options = {}) {
   }
 }
 
-const routes = ['/', '/experiences', '/products', '/articles', '/tools', '/tools/working-timezone', '/tools/pstack-flashcard', '/job-posting']
+const routes = ['/', '/experiences', '/products', '/articles', '/tools', '/tools/working-timezone', '/tools/pstack-flashcard', '/tools/ml-flashcard', '/job-posting']
 
 const checkRoutes = width => withPage(width, async page => {
   for (const route of routes) {
@@ -167,7 +168,98 @@ const checkFlashcardFit = (width, height) => withPage(width, async page => {
   results.push({ flashcard: `Card and controls fit at ${width}x${height}`, status: 'PASS' })
 }, phone(width, height))
 
+const mlURL = `${baseURL}/tools/ml-flashcard`
+const mlShot = (page, name) => page.screenshot({ path: path.join(output, `ml-${name}-${page.viewportSize().width}.png`), fullPage: true })
+
+const checkEveryMlCard = part => withPage(320, async page => {
+  const width = 320
+  const wide = []
+  const cards = ML_DECK.filter((_, index) => index % 3 === part)
+  await page.goto(mlURL, { waitUntil: 'networkidle' })
+  for (const card of cards) {
+    const now = Date.now()
+    const others = ML_DECK.filter(item => item !== card).map(item => [item.name, seenCard(now + 9 * 86400000, now)])
+    await page.evaluate(text => localStorage.setItem('ml-flashcard', text), JSON.stringify({
+      version: 1, cards: Object.fromEntries(others), newCards: { date: '', introduced: 0, limit: 60 }, pace: 'sprint',
+    }))
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: 'Show answer' }).click()
+    await page.locator('.flash-answer').waitFor()
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${card.name} overflow at ${width}px`)
+    assert.equal(await page.locator('.katex-error').count(), 0, `${card.name} formulas render`)
+    const cut = await page.locator('.flash-formula').evaluateAll(all => all.filter(item => item.scrollWidth > item.clientWidth + 1).map(item => item.querySelector('annotation').textContent))
+    if (cut.length) wide.push(...cut.map(source => `${card.name} at ${width}px: ${source}`))
+    assert.doesNotMatch(await page.locator('.flash-card').evaluate(element => {
+      const copy = element.cloneNode(true)
+      copy.querySelectorAll('.katex, pre, code').forEach(node => node.remove())
+      return copy.textContent
+    }), /[$`]|\*\*/, `${card.name} has no raw markup`)
+    if (['l1-vs-l2', 'review-churn-script', 'code-nms', 'attention-scaling', 'wer', 'adam-vs-sgd', 'bias-variance', 'iou-two-boxes', 'mle-cross-entropy', 'open-latency', 'kl-entropy', 'code-top-k'].includes(card.name)) {
+      await page.waitForTimeout(300)
+      await mlShot(page, card.name)
+    }
+  }
+  assert.deepEqual(wide, [], 'Every formula fits')
+  results.push({ ml: `${cards.length} cards at ${width}px`, status: 'PASS' })
+})
+
+const swipe = (page, from, to) => page.locator('.flash-card').evaluate((card, [startX, endX]) => {
+  const target = card.querySelector('.flash-question')
+  const y = target.getBoundingClientRect().top + 5
+  const touch = x => new Touch({ identifier: 1, target, clientX: x, clientY: y })
+  target.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [touch(startX)], changedTouches: [touch(startX)] }))
+  target.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [touch(endX)] }))
+}, [from, to])
+
 const groups = [
+  () => checkEveryMlCard(0),
+  () => checkEveryMlCard(1),
+  () => checkEveryMlCard(2),
+  () => withPage(375, async page => {
+    const card = flashcard(page)
+    await page.goto(mlURL, { waitUntil: 'networkidle' })
+    const show = await card.show.boundingBox()
+    assert(show.y + show.height <= 667, 'Show answer is in view on a phone')
+    await mlShot(page, 'front')
+    assert.match(await card.question.innerText(), /TP = 80/)
+    await swipe(page, 300, 100)
+    await card.rating('Good').waitFor()
+    assert.match(await page.evaluate(() => document.activeElement.textContent), /0\.73/, 'Focus moves to the answer')
+    assert.match(await card.rating('Easy').innerText(), /1d/, 'Test soon caps the gap at a day')
+    await swipe(page, 100, 300)
+    assert.equal(await card.stat('New left'), '59', 'Swiping right rates the card')
+    assert.match(await card.question.innerText(), /StandardScaler/)
+    await page.getByRole('button', { name: /The labels need scaling/ }).tap()
+    assert(await page.getByText('Your answer').isVisible(), 'A wrong choice is marked')
+    assert(await page.getByText('Correct', { exact: true }).isVisible(), 'The right choice is marked')
+    await page.waitForTimeout(300)
+    await mlShot(page, 'choice')
+    await swipe(page, 300, 100)
+    assert.equal(await card.stat('New left'), '58')
+    const lapsed = await page.evaluate(() => JSON.parse(localStorage.getItem('ml-flashcard')).cards['scaler-before-split'])
+    assert(new Date(lapsed.due) - new Date(lapsed.last_review) <= 60000, 'Swiping left means Again')
+
+    for (const topic of TOPIC_NAMES) {
+      await page.getByRole('button', { name: new RegExp(`^${topic}`) }).tap()
+      assert.match(await page.locator('.flash-card .signal-tag').first().innerText(), new RegExp(topic, 'i'))
+    }
+    await page.getByRole('button', { name: /^Maths/ }).tap()
+    for (let left = 9; left > 0; left -= 1) {
+      await card.show.tap()
+      await card.rating('Easy').tap()
+    }
+    assert.equal(await card.question.innerText(), "You're done for now")
+    await mlShot(page, 'finished')
+    await page.getByRole('button', { name: 'Practise 9 weakest' }).tap()
+    assert.equal(await card.stat('Due'), '9')
+    await card.show.tap()
+    await card.rating('Good').tap()
+    assert.equal(await card.stat('Due'), '8')
+    await page.getByRole('button', { name: 'Long term' }).tap()
+    await page.reload({ waitUntil: 'networkidle' })
+    assert.equal(await page.getByRole('button', { name: 'Long term' }).getAttribute('aria-pressed'), 'true', 'Pace survives reload')
+    results.push({ ml: 'Swipe, options, topics, practice and pace', status: 'PASS' })
+  }, phone(375, 667)),
   () => checkFlashcardFit(375, 667),
   () => checkFlashcardFit(320, 568),
   () => withPage(375, async page => {
@@ -487,7 +579,7 @@ try {
     }
     console.log(`Baseline screenshots saved in ${output}`)
   } else {
-    await runGroups(4)
+    await runGroups(6)
     assert.deepEqual(errors, [], 'No browser runtime errors')
     await writeFile(path.join(output, 'results.json'), JSON.stringify(results, null, 2))
     console.log(JSON.stringify({ status: 'PASS', checks: results.length, output }, null, 2))

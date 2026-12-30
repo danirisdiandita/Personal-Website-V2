@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"lib/**/*.test.ts\"",
-    "check:pstack-deck": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-pstack-deck.mjs"
+    "check:pstack-deck": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-pstack-deck.mjs",
+    "check:ml-deck": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-ml-deck.mjs"
   },
   "dependencies": {
     "@mapbox/rehype-prism": "^0.9.0",
@@ -28,6 +29,7 @@
     "fast-glob": "^3.3.3",
     "file-saver": "^2.0.5",
     "i": "^0.3.7",
+    "katex": "^0.16.25",
     "lucide-react": "^0.562.0",
     "motion": "^15.0.3",
     "next": "16.0.10",
