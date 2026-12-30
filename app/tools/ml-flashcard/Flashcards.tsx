@@ -50,7 +50,7 @@ export function Flashcards({ children }: { children: React.ReactNode }) {
           renderAnswer={(card) => <CardAnswer card={card} />}
         >
           <p className="body-s muted flash-touch-hint">
-            Swipe to show the answer. Then swipe right for Good or left for Again.
+            Swipe to show the answer. Then swipe right for Good or left for Again. Tap the card to flip it back.
           </p>
         </StudySession>
       ) : (

@@ -1313,6 +1313,24 @@
   color: var(--text-muted);
 }
 
+.flash-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.flash-flip {
+  flex: none;
+  min-height: 44px;
+  margin: -16px -12px -16px 0;
+  padding: 0 12px;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
 .flash-card[data-side="back"] .flash-question {
   margin-top: 12px;
   color: var(--text-muted);
@@ -1499,6 +1517,10 @@
   animation: flash-turn 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.ml-flash .flash-card[data-side="front"][data-turned] {
+  animation: flash-turn-back 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .flash-options {
   display: grid;
   gap: 8px;
@@ -1622,6 +1644,12 @@
   border-left: 2px solid var(--signal);
 }
 
+@keyframes flash-turn-back {
+  from {
+    transform: perspective(1600px) rotateY(40deg);
+  }
+}
+
 @keyframes flash-turn {
   from {
     transform: perspective(1600px) rotateY(-40deg);
@@ -1715,7 +1743,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .flash-answer,
-  .ml-flash .flash-card[data-side="back"] {
+  .ml-flash .flash-card[data-turned] {
     animation: none;
   }
 }

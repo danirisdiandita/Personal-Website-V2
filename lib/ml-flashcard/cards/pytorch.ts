@@ -177,4 +177,87 @@ def seed_everything(seed=42):
     torch.use_deterministic_algorithms(True)`,
     points: ["`torch.manual_seed` seeds the GPUs too.", "Also seed the DataLoader workers, and record library versions and the data version.", "Report the mean and spread over several seeds, because one seed proves little."],
   },
+  {
+    name: "bce-with-logits",
+    kind: "Multiple choice",
+    question: "A binary classifier ends in `nn.Linear(64, 1)` with no activation. Which loss fits?",
+    options: ["`nn.BCELoss()`", "`nn.BCEWithLogitsLoss()`", "`nn.CrossEntropyLoss()`", "`nn.NLLLoss()`"],
+    correct: 1,
+    answer: "**`BCEWithLogitsLoss`.** It takes raw scores and applies a stable sigmoid inside.",
+    points: ["Targets must be floats with the same shape as the logits.", "`BCELoss` needs values between 0 and 1.", "`CrossEntropyLoss` on one output always gives 0, because softmax of one value is 1.", "At inference, apply `torch.sigmoid` yourself.", "`pos_weight` raises the cost of missed positives."],
+  },
+  {
+    name: "view-after-transpose",
+    kind: "Multiple choice",
+    question: "`x` has shape (4, 6). What does `x.transpose(0, 1).view(24)` do?",
+    options: ["Returns the values in the new order", "Returns the values in the old order", "Raises an error", "Copies the data silently"],
+    correct: 2,
+    answer: "**It raises an error.** After a transpose the memory is no longer contiguous.",
+    points: ["Use `.reshape(24)`, which copies when it has to. Or use `.contiguous().view(24)`.", "`view` never copies, so it shares memory with the original.", "To swap axes use `transpose` or `permute`. `view` only regroups values, so using it to swap axes scrambles the data."],
+  },
+  {
+    name: "segmentation-loss-shapes",
+    kind: "Multiple choice",
+    question: "Which shapes does `nn.CrossEntropyLoss` expect for segmentation with C classes and class-index targets?",
+    options: ["Logits (N, H, W, C), target (N, H, W)", "Logits (N, C, H, W), target (N, H, W)", "Logits (N, C, H, W), target (N, 1, H, W)", "Logits (N, H, W), target (N, C, H, W)"],
+    correct: 1,
+    answer: "**Logits (N, C, H, W) and target (N, H, W).** The class axis is always the second one.",
+    points: ["The target holds class numbers with dtype `long`.", "If your masks have shape (N, 1, H, W), call `squeeze(1)`.", "`ignore_index=255` skips unlabelled pixels.", "For language models, logits (N, T, V) need `transpose(1, 2)` or flattening."],
+  },
+  {
+    name: "module-list",
+    kind: "Multiple choice",
+    question: "A model stores its layers with `self.layers = [nn.Linear(8, 8) for _ in range(3)]`. What goes wrong?",
+    options: ["The optimiser never sees those weights", "The forward pass crashes on the CPU", "The layers share weights", "Nothing goes wrong"],
+    correct: 0,
+    answer: "**The weights aren't registered.** `parameters()` doesn't include them, so they never train.",
+    points: ["Use `nn.ModuleList([...])` or `nn.Sequential(...)`.", "`.to(device)` and `state_dict()` miss them too.", "Quick check: count `sum(p.numel() for p in model.parameters())`."],
+  },
+  {
+    name: "freeze-backbone",
+    kind: "Concept",
+    question: "How do you freeze a pretrained backbone and train only the head? What do people forget?",
+    answer: "Turn off its gradients, and also keep its **BatchNorm in eval mode**.",
+    solution: py`for p in model.backbone.parameters():
+    p.requires_grad = False
+
+opt = torch.optim.AdamW(model.head.parameters(), lr=1e-3)
+
+model.train()
+model.backbone.eval()   # after train(), every epoch`,
+    points: ["`model.train()` turns BatchNorm back on. Its running statistics then change even though the weights are frozen.", "To unfreeze later, add the backbone to the optimiser with a rate about 10 to 100 times lower."],
+  },
+  {
+    name: "register-buffer",
+    kind: "Concept",
+    question: "What is the difference between a parameter, a buffer and a plain tensor attribute on a module?",
+    answer: "A **parameter** is trained. A **buffer** is saved and moved, but not trained. A **plain tensor** gets neither.",
+    points: ["Buffer examples: BatchNorm running mean, a causal mask, position encodings.", "`self.register_buffer(\"mask\", mask)` makes it follow `.to(device)`.", "`persistent=False` leaves it out of the `state_dict`.", "A plain tensor causes the error “expected all tensors to be on the same device”."],
+  },
+  {
+    name: "checkpoint-contents",
+    kind: "Concept",
+    question: "What do you save so that training can continue exactly after a crash?",
+    answer: "More than the weights: **model, optimiser, scheduler, step and random state**.",
+    solution: py`torch.save({
+    "model": model.state_dict(),
+    "opt": opt.state_dict(),
+    "sched": sched.state_dict(),
+    "step": step,
+    "rng": torch.get_rng_state(),
+}, "last.pt")
+
+ckpt = torch.load("last.pt", map_location="cpu", weights_only=True)
+model.load_state_dict(ckpt["model"])`,
+    points: ["Without the optimiser state, Adam restarts its averages and the loss jumps.", "Add the `GradScaler` state if you use one.", "Write to a temporary file and rename it, so a crash can't leave a half-written checkpoint."],
+  },
+  {
+    name: "detach",
+    kind: "Multiple choice",
+    question: "What does `y = x.detach()` give you?",
+    options: ["A deep copy of `x` on the CPU", "`x` with its gradient set to zero", "A NumPy array", "A tensor that shares memory with `x` but is cut from the graph"],
+    correct: 3,
+    answer: "**Same memory, no gradient history.** Backpropagation stops there.",
+    points: ["Changing `y` in place also changes `x`. Use `.detach().clone()` for a separate copy.", "Typical uses: a teacher's output in distillation, a target network, logging.", "For NumPy: `x.detach().cpu().numpy()`."],
+  },
 ];

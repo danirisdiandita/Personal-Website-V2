@@ -23,7 +23,8 @@ const RATINGS: { id: RatingName; label: string }[] = [
 interface HeldCard<C> {
   card: C
   reviewedAt: number | undefined
-  revealed: boolean
+  side: 'front' | 'back'
+  answerSeen: boolean
 }
 
 interface StudySessionProps<C extends { readonly name: string }, P extends BaseProgress> {
@@ -108,7 +109,7 @@ export function StudySession<C extends { readonly name: string }, P extends Base
   const [practice, setPractice] = useState<Practice | null>(null)
   const pick = (at: Date): HeldCard<C> | null => {
     const card = schedule.nextCard(progress, at, practice)
-    return card && { card, reviewedAt: reviewedAt(progress, card.name), revealed: false }
+    return card && { card, reviewedAt: reviewedAt(progress, card.name), side: 'front', answerSeen: false }
   }
   const [held, setHeld] = useState(() => pick(now))
   const question = useRef<HTMLHeadingElement>(null)
@@ -139,13 +140,22 @@ export function StudySession<C extends { readonly name: string }, P extends Base
     }
   }, [store])
 
-  const reveal = () => {
-    if (!held || held.revealed) return
+  const flip = () => {
+    if (!held) return
+    const side = held.side === 'front' ? 'back' : 'front'
     flushSync(() => {
       setNow(new Date())
-      setHeld({ ...held, revealed: true })
+      setHeld({ ...held, side, answerSeen: true })
     })
-    article.current?.querySelector<HTMLElement>('[data-answer-focus]')?.focus()
+    if (side === 'front') question.current?.focus()
+    else article.current?.querySelector<HTMLElement>('[data-answer-focus]')?.focus()
+  }
+
+  const flipOnClick = (event: React.MouseEvent) => {
+    const selecting = window.getSelection()?.isCollapsed === false
+    const onLink = event.target instanceof Element && event.target.closest('a')
+    const doubleClick = event.detail > 1
+    if (!selecting && !onLink && !doubleClick) flip()
   }
 
   const change = (update: (progress: P) => P) => {
@@ -154,7 +164,7 @@ export function StudySession<C extends { readonly name: string }, P extends Base
   }
 
   const rateHeld = (rating: RatingName) => {
-    if (held?.revealed) change((current) => schedule.rate(current, held.card.name, rating, new Date()))
+    if (held?.answerSeen) change((current) => schedule.rate(current, held.card.name, rating, new Date()))
   }
 
   const practise = () => {
@@ -166,7 +176,7 @@ export function StudySession<C extends { readonly name: string }, P extends Base
   }
 
   const swipeHandlers = useSwipe((direction) => {
-    if (!held?.revealed) reveal()
+    if (held?.side === 'front') flip()
     else rateHeld(direction === 'left' ? 'again' : 'good')
   })
 
@@ -176,9 +186,9 @@ export function StudySession<C extends { readonly name: string }, P extends Base
     if (target?.closest('input, textarea, select, [contenteditable]')) return
 
     if (event.key === ' ' || event.key === 'Enter') {
-      if (!held || held.revealed || target?.closest('a, button, summary')) return
+      if (!held || target?.closest('a, button, summary')) return
       event.preventDefault()
-      reveal()
+      flip()
       return
     }
     const rating = RATINGS[['1', '2', '3', '4'].indexOf(event.key)]
@@ -192,7 +202,7 @@ export function StudySession<C extends { readonly name: string }, P extends Base
   }, [])
 
   const nextAt = counts.unseen > 0 ? new Date(wakeAt) : counts.nextDueAt
-  const intervals = held?.revealed ? schedule.previewIntervals(progress, held.card.name, now) : null
+  const intervals = held?.answerSeen ? schedule.previewIntervals(progress, held.card.name, now) : null
 
   return (
     <section aria-label="Flashcards">
@@ -207,20 +217,28 @@ export function StudySession<C extends { readonly name: string }, P extends Base
         <article
           ref={article}
           className="flash-card"
-          data-side={held.revealed ? 'back' : 'front'}
-          onClick={held.revealed ? undefined : reveal}
+          data-side={held.side}
+          data-turned={held.answerSeen ? '' : undefined}
+          onClick={flipOnClick}
           {...(swipe ? swipeHandlers : {})}
         >
-          <p className="mono-tag signal-tag">{tagOf(held.card)}</p>
+          <div className="flash-card-head">
+            <p className="mono-tag signal-tag">{tagOf(held.card)}</p>
+            {held.answerSeen && (
+              <button type="button" className="mono-tag flash-flip">
+                {held.side === 'back' ? 'Show question' : 'Show answer'}
+              </button>
+            )}
+          </div>
           <h2 ref={question} tabIndex={-1} className="flash-question">
             {renderQuestion(held.card)}
           </h2>
           {renderPrompt && (
             <Fragment key={`${held.card.name} ${held.reviewedAt}`}>
-              {renderPrompt(held.card, held.revealed)}
+              {renderPrompt(held.card, held.side === 'back')}
             </Fragment>
           )}
-          {held.revealed && renderAnswer(held.card)}
+          {held.side === 'back' && renderAnswer(held.card)}
         </article>
       ) : (
         <article className="flash-card">
@@ -254,7 +272,7 @@ export function StudySession<C extends { readonly name: string }, P extends Base
               ))}
             </div>
           ) : (
-            <button type="button" className="btn btn-signal" onClick={reveal}>
+            <button type="button" className="btn btn-signal" onClick={flip}>
               Show answer
             </button>
           )}
@@ -279,7 +297,7 @@ export function StudySession<C extends { readonly name: string }, P extends Base
         </div>
       )}
 
-      <p className="body-s muted flash-hint">Press Space to show the answer, then 1 to 4 to rate it.</p>
+      <p className="body-s muted flash-hint">Press Space to flip the card. Once you&apos;ve seen the answer, press 1 to 4 to rate it.</p>
       {children}
     </section>
   )

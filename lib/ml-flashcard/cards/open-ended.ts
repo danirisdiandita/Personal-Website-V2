@@ -1,4 +1,4 @@
-import type { CardText } from "../card.ts";
+import { tex, type CardText } from "../card.ts";
 
 export const openEnded: readonly CardText[] = [
   {
@@ -130,5 +130,67 @@ export const openEnded: readonly CardText[] = [
       "Try learning rates from $10^{-5}$ to $10^{-1}$.",
       "Compare with a simple baseline or a known working example.",
     ],
+  },
+  {
+    name: "open-recommender",
+    kind: "Open-ended",
+    question: "Design a product recommender for an online shop with 1 million items. You have 200 ms.",
+    answer: "Use **two stages**: fast retrieval of a few hundred items, then a precise ranker.",
+    points: ["**Goal.** Agree on the business metric first, such as revenue per visit, not only clicks.", "**Retrieval.** Two-tower embeddings with an ANN index, plus popular and recently viewed items.", "**Ranking.** Gradient boosting or a small network on user, item and context features.", "**Rules.** Remove items out of stock, and add variety.", "**Cold start.** New user: popular items. New item: text and image embeddings.", "**Evaluate.** Split by time and use recall@k and nDCG. Then run an A/B test."],
+    trap: "Clicks depend on position. Log what you showed and where, and keep a little random exploration.",
+  },
+  {
+    name: "open-llm-hallucination",
+    kind: "Open-ended",
+    question: "A client's LLM assistant sometimes invents policy details. How do you reduce that?",
+    answer: "**Measure it, ground the answers, let it say “I don't know”,** and check before showing.",
+    points: ["**Measure.** Build 100 to 200 real questions, including ones without an answer.", "**Locate.** Was the right passage retrieved? If not, fix retrieval first.", "**Ground.** Answer only from the passages, with citations.", "**Refuse.** Use a retrieval score limit and hand over to a person.", "**Verify.** Check each claim against its source with a second model or rules.", "**Watch.** Log answers, collect feedback, add failures to the test set."],
+    trap: "Don't promise zero. Agree on an acceptable rate and on what happens when it is wrong.",
+  },
+  {
+    name: "open-llm-cost",
+    kind: "Open-ended",
+    question: "An LLM feature works well but costs five times the budget. How do you cut the cost?",
+    answer: "**Find where the tokens go**, then send less, less often, to a smaller model.",
+    points: ["**Measure** cost per feature, split into input and output tokens.", "**Send less.** Shorter prompts, fewer passages, a limit on output length.", "**Cache.** Reuse the fixed start of the prompt, and store repeated answers.", "**Route.** A small model for easy requests, and the large one only when needed.", "**Batch** work that isn't urgent.", "**Fine-tune** a small model once you have enough good examples."],
+    trap: "Test quality after each change on the same set. State the trade-off to the client in money and accuracy.",
+  },
+  {
+    name: "open-pii",
+    kind: "Open-ended",
+    question: "You train on customer support chats that contain personal data. How do you handle privacy?",
+    answer: "**Collect less, remove what you can, control access**, and plan for deletion.",
+    points: ["**Legal basis.** Ask the client what consent and which rules apply, such as GDPR.", "**Remove.** Detect names, numbers and addresses, and replace them with tags. Check the recall by hand.", "**Protect.** Encryption, limited access, access logs, a deletion date.", "**Vendors.** Check where the data goes and whether they train on it.", "**Model.** Large models can repeat training text. Remove duplicates and test for leaks.", "**Deletion.** Track which data went into which model."],
+  },
+  {
+    name: "open-defect-detection",
+    kind: "Open-ended",
+    question: "A factory wants to spot product defects with cameras. Only 50 defect images exist. What is your plan?",
+    answer: "Start with **anomaly detection on good parts**, and collect defects while people still check.",
+    points: ["**Cost of errors.** A missed defect or a false alarm: which is worse, and by how much?", "**Camera first.** Fixed light and position beat a cleverer model.", "**Model 1.** Learn what normal looks like from pretrained features, such as PatchCore.", "**Collect.** Save flagged parts and label them. Move to a detector after a few hundred.", "**Validate.** Split by day and production batch. Report recall at a fixed false alarm rate.", "**Deploy.** On a device at the line, in shadow mode first. Watch for changes in light and product."],
+  },
+  {
+    name: "open-forecasting",
+    kind: "Open-ended",
+    question: "Forecast daily sales for 5,000 products, to decide how much to order. What do you build?",
+    answer: "Beat a **seasonal naive baseline** with one global model, and forecast **quantiles**, not only the mean.",
+    points: ["**Baseline.** Same weekday last week.", "**Model.** One gradient boosting model for all products, with lags, rolling means, price, promotions and holidays.", "**Quantiles.** If running out costs more than overstock, order the 80th or 90th percentile.", "**Validate.** Rolling origin, with the same lead time as real orders. Use WAPE and pinball loss.", "**Special cases.** New products borrow from similar ones. Many zeros need care."],
+    formula: [tex`q^*=\frac{c_{under}}{c_{under}+c_{over}}`],
+    trap: "Sales aren't demand. On days without stock, sales are 0 but demand wasn't.",
+  },
+  {
+    name: "open-unclear-client",
+    kind: "Open-ended",
+    question: "A client says “we want AI to improve our support”. What do you do in the first two weeks?",
+    answer: "**Turn it into one measurable problem**, check the data, and show a small result.",
+    points: ["**Ask.** What hurts now, who feels it, and what would success be in numbers?", "**Look.** Read 100 real tickets yourself, and group them.", "**Choose.** Pick a use case with high value and low risk, such as suggested replies that a person approves.", "**Baseline.** Measure today's time per ticket and quality.", "**Prototype.** Test it on past tickets and show failures as well as wins.", "**Agree** on scope, cost, risks and a clear point to stop or go on."],
+    trap: "Say so when rules or a better help page would solve it more cheaply.",
+  },
+  {
+    name: "open-model-regression",
+    kind: "Open-ended",
+    question: "You deployed a new model an hour ago, and complaints are rising. What do you do?",
+    answer: "**Roll back first, investigate second.**",
+    points: ["**Confirm** quickly: is it the model, or something else released at that time?", "**Roll back** to the last good version, and tell the people affected.", "**Compare.** Send the same requests to both versions and find where they differ.", "**Usual causes.** Different preprocessing, a missing feature, the wrong threshold, or a group the test set didn't cover.", "**Prevent.** Add the case to the tests, use a canary release, and set an automatic rollback.", "**Write it up** without blame: what happened, why, and what changes."],
   },
 ];

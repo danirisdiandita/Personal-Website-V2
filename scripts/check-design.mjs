@@ -174,13 +174,13 @@ const mlShot = (page, name) => page.screenshot({ path: path.join(output, `ml-${n
 const checkEveryMlCard = part => withPage(320, async page => {
   const width = 320
   const wide = []
-  const cards = ML_DECK.filter((_, index) => index % 3 === part)
+  const cards = ML_DECK.filter((_, index) => index % 5 === part)
   await page.goto(mlURL, { waitUntil: 'networkidle' })
   for (const card of cards) {
     const now = Date.now()
     const others = ML_DECK.filter(item => item !== card).map(item => [item.name, seenCard(now + 9 * 86400000, now)])
     await page.evaluate(text => localStorage.setItem('ml-flashcard', text), JSON.stringify({
-      version: 1, cards: Object.fromEntries(others), newCards: { date: '', introduced: 0, limit: 60 }, pace: 'sprint',
+      version: 1, cards: Object.fromEntries(others), newCards: { date: '', introduced: 0, limit: 90 }, pace: 'sprint',
     }))
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.getByRole('button', { name: 'Show answer' }).click()
@@ -194,7 +194,7 @@ const checkEveryMlCard = part => withPage(320, async page => {
       copy.querySelectorAll('.katex, pre, code').forEach(node => node.remove())
       return copy.textContent
     }), /[$`]|\*\*/, `${card.name} has no raw markup`)
-    if (['l1-vs-l2', 'review-churn-script', 'code-nms', 'attention-scaling', 'wer', 'adam-vs-sgd', 'bias-variance', 'iou-two-boxes', 'mle-cross-entropy', 'open-latency', 'kl-entropy', 'code-top-k'].includes(card.name)) {
+    if (['l1-vs-l2', 'review-churn-script', 'code-nms', 'attention-scaling', 'wer', 'adam-vs-sgd', 'bias-variance', 'iou-two-boxes', 'mle-cross-entropy', 'open-latency', 'kl-entropy', 'code-top-k', 'review-validation-loop', 'softmax-jacobian', 'open-forecasting'].includes(card.name)) {
       await page.waitForTimeout(300)
       await mlShot(page, card.name)
     }
@@ -215,6 +215,8 @@ const groups = [
   () => checkEveryMlCard(0),
   () => checkEveryMlCard(1),
   () => checkEveryMlCard(2),
+  () => checkEveryMlCard(3),
+  () => checkEveryMlCard(4),
   () => withPage(375, async page => {
     const card = flashcard(page)
     await page.goto(mlURL, { waitUntil: 'networkidle' })
@@ -225,9 +227,23 @@ const groups = [
     await swipe(page, 300, 100)
     await card.rating('Good').waitFor()
     assert.match(await page.evaluate(() => document.activeElement.textContent), /0\.73/, 'Focus moves to the answer')
+    await page.getByRole('button', { name: 'Show question' }).tap()
+    assert.equal(await page.locator('.flash-answer').count(), 0, 'The card flips back to the question')
+    assert.match(await page.evaluate(() => document.activeElement.textContent), /TP = 80/, 'Focus moves to the question')
+    await card.rating('Good').waitFor()
+    await page.waitForTimeout(300)
+    await mlShot(page, 'flipped-back')
+    await card.question.tap()
+    await page.locator('.flash-answer').waitFor()
+    await page.waitForTimeout(600)
+    await page.locator('.flash-answer .body-l').tap()
+    assert.equal(await page.locator('.flash-answer').count(), 0, 'Tapping the back flips it')
+    await page.keyboard.press('Space')
+    await page.locator('.flash-answer').waitFor()
+    assert.equal(await card.stat('New left'), '90', 'Flipping never rates the card')
     assert.match(await card.rating('Easy').innerText(), /1d/, 'Test soon caps the gap at a day')
     await swipe(page, 100, 300)
-    assert.equal(await card.stat('New left'), '59', 'Swiping right rates the card')
+    assert.equal(await card.stat('New left'), '89', 'Swiping right rates the card')
     assert.match(await card.question.innerText(), /StandardScaler/)
     await page.getByRole('button', { name: /The labels need scaling/ }).tap()
     assert(await page.getByText('Your answer').isVisible(), 'A wrong choice is marked')
@@ -235,7 +251,7 @@ const groups = [
     await page.waitForTimeout(300)
     await mlShot(page, 'choice')
     await swipe(page, 300, 100)
-    assert.equal(await card.stat('New left'), '58')
+    assert.equal(await card.stat('New left'), '88')
     const lapsed = await page.evaluate(() => JSON.parse(localStorage.getItem('ml-flashcard')).cards['scaler-before-split'])
     assert(new Date(lapsed.due) - new Date(lapsed.last_review) <= 60000, 'Swiping left means Again')
 
@@ -244,17 +260,18 @@ const groups = [
       assert.match(await page.locator('.flash-card .signal-tag').first().innerText(), new RegExp(topic, 'i'))
     }
     await page.getByRole('button', { name: /^Maths/ }).tap()
-    for (let left = 9; left > 0; left -= 1) {
+    const maths = ML_DECK.filter(item => item.topic === 'Maths').length
+    for (let left = maths; left > 0; left -= 1) {
       await card.show.tap()
       await card.rating('Easy').tap()
     }
     assert.equal(await card.question.innerText(), "You're done for now")
     await mlShot(page, 'finished')
-    await page.getByRole('button', { name: 'Practise 9 weakest' }).tap()
-    assert.equal(await card.stat('Due'), '9')
+    await page.getByRole('button', { name: `Practise ${maths} weakest` }).tap()
+    assert.equal(await card.stat('Due'), String(maths))
     await card.show.tap()
     await card.rating('Good').tap()
-    assert.equal(await card.stat('Due'), '8')
+    assert.equal(await card.stat('Due'), String(maths - 1))
     await page.getByRole('button', { name: 'Long term' }).tap()
     await page.reload({ waitUntil: 'networkidle' })
     assert.equal(await page.getByRole('button', { name: 'Long term' }).getAttribute('aria-pressed'), 'true', 'Pace survives reload')
