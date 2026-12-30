@@ -8,7 +8,7 @@ export interface Progress extends BaseProgress {
 }
 
 export const PACES = {
-  sprint: { newCardsPerDay: 60, moreCards: 20, maxIntervalDays: 1 },
+  sprint: { newCardsPerDay: 90, moreCards: 20, maxIntervalDays: 1 },
   steady: { newCardsPerDay: 15, moreCards: 10 },
 } as const satisfies Record<PaceName, Pace>;
 

@@ -183,7 +183,8 @@ The same study screen at `/tools/ml-flashcard`, with a deck for machine learning
 - **Toolbar.** The segmented control sets the pace, "Test soon" or "Long term".
 - **Front.** The question at 20px to 26px, then answer options, code or tests when the card has them. Code scrolls sideways and never wraps. Code to review has line numbers.
 - **Back.** A `body-l` answer, then formulas, steps with a hairline on the left, a solution, points, and a "Watch out" note with a signal line. A chosen wrong option gets a signal border, and the right one is filled `--ink`. Both also say so in words.
-- **Movement.** The card turns 40° in 260ms when the answer shows. On touch screens, a swipe shows the answer, then right means Good and left means Again.
+- **Flipping back.** Once the answer has been seen, a mono button in the card's top right switches between question and answer. The rating buttons stay. A tap on the card or Space does the same. Both tools have this.
+- **Movement.** The card turns 40° in 260ms, and the other way when it flips back. On touch screens, a swipe shows the answer, then right means Good and left means Again.
 
 Both tools share `components/flashcards/` for the screen and `lib/flashcards/` for scheduling and storage. KaTeX draws the formulas.
 

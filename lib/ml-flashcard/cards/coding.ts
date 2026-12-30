@@ -339,4 +339,238 @@ class BatchNorm:
         return self.gamma * (x - mean) / np.sqrt(var + self.eps) + self.beta`,
     points: ["The last test shows the point of inference mode: one sample gives the same output alone or in a batch."],
   },
+  {
+    name: "code-ndcg",
+    kind: "Coding",
+    question: "Implement nDCG@k with linear gain. `relevances` holds the true relevance in the order your system ranked the items. Return 0 when nothing is relevant.",
+    code: py`def ndcg_at_k(relevances, k):
+    ...`,
+    tests: py`assert ndcg_at_k([3, 2, 1], 3) == 1.0
+assert abs(ndcg_at_k([0, 1], 2) - 0.6309) < 1e-4
+assert ndcg_at_k([0, 0], 2) == 0.0
+assert ndcg_at_k([0, 0, 5], 2) == 0.0
+assert ndcg_at_k([], 3) == 0.0`,
+    answer: "DCG of your order, divided by the DCG of the **best possible order**.",
+    formula: [tex`DCG@k=\sum_{i=1}^{k}\frac{rel_i}{\log_2(i+1)}`],
+    solution: py`import numpy as np
+
+def ndcg_at_k(relevances, k):
+    def dcg(values):
+        top = np.asarray(values, dtype=float)[:k]
+        return float((top / np.log2(np.arange(2, top.size + 2))).sum())
+
+    ideal = dcg(sorted(relevances, reverse=True))
+    return dcg(relevances) / ideal if ideal > 0 else 0.0`,
+    points: ["Sort **all** items for the ideal order, not only your top k.", "Another version uses the gain $2^{rel}-1$. Say which one you use."],
+  },
+  {
+    name: "code-conv2d",
+    kind: "Coding",
+    question: "Implement a 2D convolution as deep learning uses it, for one channel, with stride and zero padding.",
+    code: py`def conv2d(image, kernel, stride=1, padding=0):
+    ...`,
+    tests: py`x = np.arange(16.0).reshape(4, 4)
+assert np.array_equal(conv2d(x, np.ones((2, 2)), stride=2), [[10, 18], [42, 50]])
+assert np.array_equal(conv2d(x, np.array([[0, 0], [0, 1]])), x[1:, 1:])
+assert conv2d(x, np.ones((3, 3)), padding=1).shape == (4, 4)
+assert conv2d(np.ones((7, 7)), np.ones((3, 3)), stride=2, padding=1).shape == (4, 4)`,
+    answer: "Slide the window, multiply and sum. The output size comes from the usual formula.",
+    formula: [tex`H_{out}=\left\lfloor\frac{H+2p-k}{s}\right\rfloor+1`],
+    solution: py`import numpy as np
+
+def conv2d(image, kernel, stride=1, padding=0):
+    image = np.pad(np.asarray(image, dtype=float), padding)
+    kernel = np.asarray(kernel, dtype=float)
+    kh, kw = kernel.shape
+    rows = (image.shape[0] - kh) // stride + 1
+    cols = (image.shape[1] - kw) // stride + 1
+    out = np.empty((rows, cols))
+    for i in range(rows):
+        for j in range(cols):
+            window = image[i * stride:i * stride + kh, j * stride:j * stride + kw]
+            out[i, j] = (window * kernel).sum()
+    return out`,
+    points: ["Deep learning doesn't flip the kernel. Strictly this is cross-correlation.", "Faster: `np.lib.stride_tricks.sliding_window_view` with `einsum`."],
+  },
+  {
+    name: "code-knn",
+    kind: "Coding",
+    question: "Implement a k-nearest-neighbours classifier in NumPy without loops over the points for the distances. On a tie, return the smallest label.",
+    code: py`def knn_predict(X_train, y_train, X, k=3):
+    ...`,
+    tests: py`X_train = np.array([[0, 0], [0, 1], [5, 5], [5, 6]])
+y_train = np.array([0, 0, 1, 1])
+assert knn_predict(X_train, y_train, [[0, 0.4], [5, 5.4]], k=2).tolist() == [0, 1]
+assert knn_predict(X_train, y_train, [[2, 2]], k=4).tolist() == [0]
+assert knn_predict(X_train, y_train, [[5, 5]], k=1).tolist() == [1]`,
+    answer: "Get all distances with **broadcasting**, take the k smallest, then vote.",
+    solution: py`import numpy as np
+
+def knn_predict(X_train, y_train, X, k=3):
+    X_train = np.asarray(X_train, dtype=float)
+    X = np.asarray(X, dtype=float)
+    y_train = np.asarray(y_train)
+    distances = ((X[:, None] - X_train[None]) ** 2).sum(axis=-1)
+    nearest = np.argsort(distances, axis=1, kind="stable")[:, :k]
+    return np.array([np.bincount(row).argmax() for row in y_train[nearest]])`,
+    points: ["No square root is needed, because it doesn't change the order.", "The shape (m, n, d) uses a lot of memory. For big data use $\\|a\\|^2-2ab+\\|b\\|^2$ or work in blocks.", "`argpartition` finds the k smallest without a full sort."],
+  },
+  {
+    name: "code-chunk-text",
+    kind: "Coding",
+    question: "Split a list of tokens into chunks of at most `size`, where neighbours share `overlap` tokens. Don't add a last chunk that only repeats the overlap.",
+    code: py`def chunk(tokens, size, overlap=0):
+    ...`,
+    tests: py`assert chunk([1, 2, 3, 4, 5], 3, 1) == [[1, 2, 3], [3, 4, 5]]
+assert chunk([1, 2, 3, 4, 5, 6], 3, 1) == [[1, 2, 3], [3, 4, 5], [5, 6]]
+assert chunk([1, 2], 5, 2) == [[1, 2]]
+assert chunk([], 3) == []
+try:
+    chunk([1, 2, 3], 2, 2)
+    raise AssertionError("overlap must be smaller than size")
+except ValueError:
+    pass`,
+    answer: "Step forward by `size - overlap`, and **stop once a chunk reaches the end**.",
+    solution: py`def chunk(tokens, size, overlap=0):
+    if not 0 <= overlap < size:
+        raise ValueError("overlap must be at least 0 and smaller than size")
+    step = size - overlap
+    last = max(len(tokens) - overlap, 1) if tokens else 0
+    return [tokens[start:start + size] for start in range(0, last, step)]`,
+    points: ["With an overlap equal to the size, the step is 0 and a simple loop never ends.", "In a real system, split at headings and paragraphs first. Use this for parts that are still too long."],
+  },
+  {
+    name: "code-rrf",
+    kind: "Coding",
+    question: "Merge several ranked lists of document ids with reciprocal rank fusion. Return ids, best first. Break ties by id.",
+    code: py`def rrf(rankings, k=60):
+    ...`,
+    tests: py`assert rrf([["a", "b", "c"], ["b", "c", "d"]]) == ["b", "c", "a", "d"]
+assert rrf([["x", "y"]]) == ["x", "y"]
+assert rrf([["b"], ["a"]]) == ["a", "b"]
+assert rrf([]) == []`,
+    answer: "Add $1/(k+\\text{rank})$ for each list, then sort.",
+    solution: py`from collections import defaultdict
+
+def rrf(rankings, k=60):
+    scores = defaultdict(float)
+    for ranking in rankings:
+        for rank, doc in enumerate(ranking, start=1):
+            scores[doc] += 1 / (k + rank)
+    return sorted(scores, key=lambda doc: (-scores[doc], doc))`,
+    points: ["Ranks start at 1.", "The key `(-score, id)` sorts scores down and ids up in one go."],
+  },
+  {
+    name: "code-adam",
+    kind: "Coding",
+    question: "Implement one Adam step in NumPy. `state` is a dict that starts empty and is updated in place. Return the new weights.",
+    code: py`def adam_step(w, grad, state, lr=1e-3, b1=0.9, b2=0.999, eps=1e-8):
+    ...`,
+    tests: py`state = {}
+w = adam_step(np.array([1.0, -1.0]), np.array([10.0, -0.01]), state, lr=0.1)
+assert np.allclose(w, [0.9, -0.9], atol=1e-6)
+w, state = np.array([5.0]), {}
+for _ in range(500):
+    w = adam_step(w, 2 * w, state, lr=0.1)
+assert abs(w[0]) < 1e-2
+assert state["t"] == 500`,
+    answer: "Two running averages, **bias correction**, then a scaled step.",
+    formula: [tex`\hat m=\frac{m}{1-\beta_1^t},\quad \hat v=\frac{v}{1-\beta_2^t},\quad w\leftarrow w-\eta\frac{\hat m}{\sqrt{\hat v}+\epsilon}`],
+    solution: py`import numpy as np
+
+def adam_step(w, grad, state, lr=1e-3, b1=0.9, b2=0.999, eps=1e-8):
+    state["t"] = t = state.get("t", 0) + 1
+    state["m"] = b1 * state.get("m", 0.0) + (1 - b1) * grad
+    state["v"] = b2 * state.get("v", 0.0) + (1 - b2) * grad ** 2
+    m_hat = state["m"] / (1 - b1 ** t)
+    v_hat = state["v"] / (1 - b2 ** t)
+    return w - lr * m_hat / (np.sqrt(v_hat) + eps)`,
+    points: ["The first step has size `lr` for every weight, whatever the gradient's size. The first test shows it.", "$t$ starts at 1. With 0 you divide by zero."],
+  },
+  {
+    name: "code-pca",
+    kind: "Coding",
+    question: "Implement PCA with the SVD. Return the projected data and the share of variance each component explains.",
+    code: py`def pca(X, n_components):
+    ...`,
+    tests: py`rng = np.random.default_rng(0)
+t = rng.normal(size=200)
+X = np.c_[t, 2 * t, rng.normal(scale=0.01, size=200)] + 100
+Z, ratio = pca(X, 2)
+assert Z.shape == (200, 2) and ratio.shape == (2,)
+assert ratio[0] > 0.999
+assert np.allclose(Z.mean(axis=0), 0)
+assert np.isclose(Z[:, 0].var(), X.var(axis=0).sum(), rtol=1e-3)`,
+    answer: "**Centre the data**, take the SVD, project on the first right singular vectors.",
+    formula: [tex`X_c=U\Sigma V^\top,\quad Z=X_cV_k,\quad \lambda_i=\frac{\sigma_i^2}{n-1}`],
+    solution: py`import numpy as np
+
+def pca(X, n_components):
+    X = np.asarray(X, dtype=float)
+    centred = X - X.mean(axis=0)
+    _, singular, components = np.linalg.svd(centred, full_matrices=False)
+    variance = singular ** 2
+    projected = centred @ components[:n_components].T
+    return projected, variance[:n_components] / variance.sum()`,
+    points: ["Without centring, the first component points at the mean. The test adds 100 to catch this.", "The sign of each component is arbitrary.", "For new data, reuse the training mean and components."],
+  },
+  {
+    name: "code-top-p",
+    kind: "Coding",
+    question: "Implement the top-p (nucleus) filter. Keep the smallest set of most likely tokens whose total reaches `p`, and return probabilities that sum to 1.",
+    code: py`def top_p_filter(logits, p):
+    ...`,
+    tests: py`logits = np.log([0.5, 0.3, 0.15, 0.05])
+assert np.allclose(top_p_filter(logits, 0.7), [0.625, 0.375, 0, 0])
+assert np.allclose(top_p_filter(logits, 0.1), [1, 0, 0, 0])
+assert np.allclose(top_p_filter(logits, 1.0), [0.5, 0.3, 0.15, 0.05])
+assert np.allclose(top_p_filter(logits[::-1], 0.7), [0, 0, 0.375, 0.625])`,
+    answer: "Sort, add up, and keep a token if the total **before** it is still below p.",
+    solution: py`import numpy as np
+
+def top_p_filter(logits, p):
+    logits = np.asarray(logits, dtype=float)
+    probs = np.exp(logits - logits.max())
+    probs /= probs.sum()
+    order = np.argsort(-probs)
+    before = np.cumsum(probs[order]) - probs[order]
+    keep = order[before < p]
+    out = np.zeros_like(probs)
+    out[keep] = probs[keep]
+    return out / out.sum()`,
+    points: ["The top token always stays, because the total before it is 0.", "Write the results back through `order`, or they end up in the wrong places. The last test checks this."],
+  },
+  {
+    name: "code-lora-linear",
+    kind: "Coding",
+    question: "Write a PyTorch LoRA layer that wraps an `nn.Linear`. The base stays frozen, and the output is unchanged before training.",
+    code: py`class LoRALinear(nn.Module):
+    def __init__(self, base, rank=8, alpha=16): ...
+    def forward(self, x): ...`,
+    tests: py`torch.manual_seed(0)
+base = nn.Linear(16, 32)
+layer = LoRALinear(base, rank=4)
+x = torch.randn(5, 16)
+assert torch.equal(layer(x), base(x))
+trainable = sum(p.numel() for p in layer.parameters() if p.requires_grad)
+assert trainable == 4 * (16 + 32)
+layer(x).sum().backward()
+assert base.weight.grad is None
+assert layer.B.grad.abs().sum() > 0`,
+    answer: "Add $\\frac{\\alpha}{r}BAx$ to the frozen output, with **B starting at zero**.",
+    solution: py`import torch
+from torch import nn
+
+class LoRALinear(nn.Module):
+    def __init__(self, base, rank=8, alpha=16):
+        super().__init__()
+        self.base = base.requires_grad_(False)
+        self.A = nn.Parameter(torch.randn(rank, base.in_features) / rank)
+        self.B = nn.Parameter(torch.zeros(base.out_features, rank))
+        self.scale = alpha / rank
+
+    def forward(self, x):
+        return self.base(x) + (x @ self.A.T @ self.B.T) * self.scale`,
+    points: ["If A and B were both zero, neither would get a gradient, and nothing would train.", "`x @ A.T @ B.T` never builds the full matrix.", "For serving, merge: $W+\\frac{\\alpha}{r}BA$."],
+  },
 ];

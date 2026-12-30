@@ -203,4 +203,155 @@ def ask(q: str, user_id: str):
       "**Line 8:** no sources, timeout, error handling or logging.",
     ],
   },
+  {
+    name: "review-validation-loop",
+    kind: "Code review",
+    question: "Validation accuracy is noisy, slow and slightly wrong. Find the problems.",
+    code: py`def validate(model, loader):
+    accs = []
+    for x, y in loader:
+        x, y = x.cuda(), y.cuda()
+        out = torch.softmax(model(x), dim=0)
+        pred = out.argmax(dim=1)
+        accs.append((pred == y).float().mean())
+    return sum(accs) / len(accs)`,
+    answer: "The worst is **line 5**: softmax runs over the batch, so the predictions themselves are wrong.",
+    points: ["**Line 5, wrong axis.** Use `dim=1`, or no softmax at all. Argmax doesn't need it.", "**Line 1, no `model.eval()`.** Dropout stays on and BatchNorm uses the batch.", "**Line 3, no `torch.inference_mode()`.** It builds graphs and wastes memory.", "**Line 8, mean of batch means.** A smaller last batch counts too much. Sum the correct ones and divide by the total.", "**Line 4, hard-coded `cuda`.** Pass a device."],
+    solution: py`@torch.inference_mode()
+def validate(model, loader, device):
+    model.eval()
+    correct = total = 0
+    for x, y in loader:
+        x, y = x.to(device), y.to(device)
+        correct += (model(x).argmax(dim=1) == y).sum().item()
+        total += y.numel()
+    return correct / total`,
+  },
+  {
+    name: "review-attention",
+    kind: "Code review",
+    question: "This causal attention trains, but the model cheats by seeing future tokens. Find the bugs.",
+    code: py`def attention(q, k, v):
+    n = q.shape[-2]
+    scores = q @ k.transpose(-2, -1)
+    weights = scores.softmax(dim=-2)
+    mask = torch.tril(torch.ones(n, n))
+    weights = weights * mask
+    return weights @ v`,
+    answer: "The leak is on **lines 4 to 6**: the mask comes after softmax, so future scores still affect the weights.",
+    points: ["**Line 6, mask after softmax.** The weights no longer sum to 1, and future tokens change the denominator.", "**Line 4, wrong axis.** Use `dim=-1`, so each query's weights sum to 1.", "**Line 3, no scaling.** Divide by $\\sqrt{d_k}$, or the softmax saturates.", "**Line 5, device.** Create the mask on `q.device`."],
+    solution: py`def attention(q, k, v):
+    n, d = q.shape[-2:]
+    scores = q @ k.transpose(-2, -1) / d ** 0.5
+    mask = torch.ones(n, n, dtype=torch.bool, device=q.device).tril()
+    scores = scores.masked_fill(~mask, float("-inf"))
+    return scores.softmax(dim=-1) @ v`,
+  },
+  {
+    name: "review-iou",
+    kind: "Code review",
+    question: "This IoU function sometimes returns nonsense. Find an input that breaks it.",
+    code: py`def iou(a, b):
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    inter = w * h
+    area_a = (a[2] - a[0]) * (a[3] - a[1])
+    area_b = (b[2] - b[0]) * (b[3] - b[1])
+    return inter / (area_a + area_b)`,
+    answer: "Boxes that are **apart in both directions** give two negative sides, and their product is positive.",
+    points: ["**Lines 2 and 3, no clipping.** `[0,0,1,1]` and `[3,3,4,4]` give $(-2)(-2)=4$, so the function returns 2.0. The answer is 0. Use `max(0, …)`.", "**Line 7, wrong union.** Subtract `inter`. Two identical boxes score 0.5 here, not 1.", "**Line 7, division by zero** for two boxes without area."],
+    solution: py`def iou(a, b):
+    w = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+    h = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = w * h
+    area_a = (a[2] - a[0]) * (a[3] - a[1])
+    area_b = (b[2] - b[0]) * (b[3] - b[1])
+    union = area_a + area_b - inter
+    return inter / union if union > 0 else 0.0`,
+  },
+  {
+    name: "review-metric-calls",
+    kind: "Code review",
+    question: "The model is fine, but these reported numbers are wrong. Why?",
+    code: py`pred = model.predict(X_test)
+print("AUC", roc_auc_score(y_test, pred))
+print("Precision", precision_score(pred, y_test))
+print("Recall", recall_score(pred, y_test))
+best_t = max(np.linspace(0, 1, 101), key=lambda t: f1_score(
+    y_test, model.predict_proba(X_test)[:, 1] > t))
+print("F1", f1_score(y_test, model.predict_proba(X_test)[:, 1] > best_t))`,
+    answer: "AUC needs **scores, not labels**, and the arguments on lines 3 and 4 are **swapped**.",
+    points: ["**Line 2.** Hard labels give a curve with one point. Pass `predict_proba(X_test)[:, 1]`.", "**Lines 3 and 4.** The order is `(y_true, y_pred)`. Swapping them exchanges precision and recall.", "**Lines 5 to 7, threshold chosen on the test set.** The F1 is too optimistic. Choose it on validation data."],
+  },
+  {
+    name: "review-dataset",
+    kind: "Code review",
+    question: "Review this Dataset. Training is slow, and validation scores change on every run.",
+    code: py`class Images(Dataset):
+    def __init__(self, paths, labels):
+        self.images = [cv2.imread(p) for p in paths]
+        self.labels = labels
+
+    def __len__(self):
+        return len(self.images)
+
+    def __getitem__(self, i):
+        img = cv2.resize(self.images[i], (224, 224))
+        if random.random() < 0.5:
+            img = img[:, ::-1]
+        return torch.tensor(img), torch.tensor([self.labels[i]])`,
+    answer: "It loads **every image into memory**, and it **augments validation data** too.",
+    points: ["**Line 3, memory.** Store the paths and read in `__getitem__`, so workers share the job.", "**Line 3, no check.** `imread` returns `None` for a bad file and doesn't raise an error.", "**Line 3, BGR.** Convert to RGB for a pretrained model.", "**Line 11, random flip always on.** Add a `train` flag.", "**Line 13, wrong format.** It returns uint8 in H, W, C. The model needs normalised floats in C, H, W.", "**Line 13, label shape.** `[label]` gives (N, 1). `CrossEntropyLoss` wants (N,)."],
+    trap: "`img[:, ::-1]` has a negative stride, so `torch.tensor` or `from_numpy` can fail on it. Add `.copy()`.",
+  },
+  {
+    name: "review-llm-call",
+    kind: "Code review",
+    question: "This extracts invoice data with an LLM. Review it for production.",
+    code: py`def extract(text):
+    prompt = "Return the invoice as a Python dict: " + text
+    reply = client.generate(prompt)
+    data = eval(reply)
+    db.execute(f"INSERT INTO invoices VALUES ('{data['id']}', {data['total']})")
+    return data`,
+    answer: "**Line 4 is a security hole.** `eval` runs whatever the model writes, and the invoice text can control that.",
+    points: ["**Line 4.** Ask for JSON, parse it with `json.loads`, and check it against a schema.", "**Line 5, SQL injection.** Use query parameters.", "**Line 2, prompt injection.** Mark the text as data, and never trust the output.", "**Line 3, no timeout, retry or error handling.** Retry with growing waits, and set a limit.", "**No checks on the values.** Test that the lines add up to the total. Send doubtful ones to a person.", "**No logging** of the model version, prompt version, cost or failures."],
+  },
+  {
+    name: "review-scheduler",
+    kind: "Code review",
+    question: "The learning rate hardly changes over 10 epochs, and training is worse than expected. Find the bugs.",
+    code: py`opt = torch.optim.SGD(model.parameters(), lr=0.1)
+sched = torch.optim.lr_scheduler.OneCycleLR(
+    opt, max_lr=0.1, total_steps=10 * len(loader))
+for epoch in range(10):
+    for x, y in loader:
+        loss = loss_fn(model(x), y)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
+    sched.step()`,
+    answer: "**Line 10**: the schedule is planned per batch but only moves once per epoch.",
+    points: ["**Line 10.** `total_steps` counts batches, so call `sched.step()` inside the inner loop. Here it stays in the warm-up at a very low rate.", "**Line 7, no `opt.zero_grad()`.** Gradients pile up over all batches. The clipping on line 8 hides the explosion.", "Order: `zero_grad`, `backward`, clip, `opt.step`, `sched.step`."],
+    trap: "Some schedulers do step per epoch, such as `StepLR` in most examples. Match it to how you set it up.",
+  },
+  {
+    name: "review-early-stopping",
+    kind: "Code review",
+    question: "This early stopping code returns a worse model than expected. Why?",
+    code: py`best_loss, best_state, bad = float("inf"), None, 0
+for epoch in range(100):
+    train_epoch(model)
+    loss = evaluate(model, test_loader)
+    if loss < best_loss:
+        best_loss = loss
+        best_state = model.state_dict()
+    else:
+        bad += 1
+    if bad >= 5:
+        break
+model.load_state_dict(best_state)`,
+    answer: "**Line 7**: `state_dict()` returns references, so “best” keeps changing with the model.",
+    points: ["**Line 7.** Use `copy.deepcopy(model.state_dict())` or save to disk. Otherwise line 12 loads the last weights, not the best.", "**Line 4, wrong data.** Stopping on the test set makes its score too optimistic. Use validation data.", "**Line 9, never reset.** Set `bad = 0` after an improvement. Otherwise it stops after 5 bad epochs in total."],
+  },
 ];

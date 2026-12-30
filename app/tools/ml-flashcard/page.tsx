@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { PACES } from '@/lib/ml-flashcard/schedule'
 import { ShareButton } from '@/components/flashcards/ShareButton'
 import { Flashcards } from './Flashcards'
 
@@ -33,8 +34,8 @@ export default function MlFlashcardPage() {
           the card again.
         </p>
         <p className="body-s">
-          <strong>Test soon</strong> gives you 60 new cards a day and brings every card back within a day.{' '}
-          <strong>Long term</strong> gives you 15 new cards a day and lets the gaps grow, so you remember for months.
+          <strong>Test soon</strong> gives you {PACES.sprint.newCardsPerDay} new cards a day and brings every card back within a day.{' '}
+          <strong>Long term</strong> gives you {PACES.steady.newCardsPerDay} new cards a day and lets the gaps grow, so you remember for months.
         </p>
         <p className="body-s">
           For coding cards, write the function in your editor and run the tests before you look.
