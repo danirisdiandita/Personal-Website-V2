@@ -173,7 +173,19 @@ A study tool at `/tools/pstack-flashcard` at the shared page width. The page hea
 - **Actions.** One 52px signal button shows the answer. It then becomes four 52px rating buttons in a row, each with its next interval in mono. Good is `btn-signal` and the others are `btn-ghost-dark`. The bar sticks to the bottom of the screen while the card is longer than the screen, and ends below the card.
 - **Movement.** The answer rises 8px and fades in over 200ms. Focus moves to the command after a reveal and to the question after a rating. These two take focus from the script only, so they show no outline.
 
-The deck, the scheduling and the storage are in `lib/pstack-flashcard/`.
+The deck is in `lib/pstack-flashcard/`.
+
+### ML Flashcard
+
+The same study screen at `/tools/ml-flashcard`, with a deck for machine learning interviews in `lib/ml-flashcard/cards/`, one file per topic.
+
+- **Topics.** 44px buttons with a mono count, wrapped on desktop and in one sideways-scrolling row on a phone. The pressed one is filled `--ink`.
+- **Toolbar.** The segmented control sets the pace, "Test soon" or "Long term".
+- **Front.** The question at 20px to 26px, then answer options, code or tests when the card has them. Code scrolls sideways and never wraps. Code to review has line numbers.
+- **Back.** A `body-l` answer, then formulas, steps with a hairline on the left, a solution, points, and a "Watch out" note with a signal line. A chosen wrong option gets a signal border, and the right one is filled `--ink`. Both also say so in words.
+- **Movement.** The card turns 40° in 260ms when the answer shows. On touch screens, a swipe shows the answer, then right means Good and left means Again.
+
+Both tools share `components/flashcards/` for the screen and `lib/flashcards/` for scheduling and storage. KaTeX draws the formulas.
 
 ### Articles
 

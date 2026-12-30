@@ -1436,9 +1436,205 @@
   border-top: 1px solid var(--border);
 }
 
+.flash-more {
+  display: flex;
+  gap: 8px;
+}
+
+.flash-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.flash-topics button {
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ink-15);
+  border-radius: var(--radius-s);
+  font: 500 14px/1 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.flash-topics button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--text-on-ink);
+}
+
+.flash-topics button:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -4px;
+}
+
+.flash-topics span {
+  margin-left: 6px;
+  font: 400 12px/1 var(--font-mono);
+  opacity: 0.7;
+}
+
+.ml-flash .flash-question {
+  font-size: clamp(20px, 5.4vw, 26px);
+  line-height: 1.3;
+}
+
+.ml-flash .flash-card[data-side="back"] .flash-question {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ml-flash .flash-card :is(p, li, h2) code {
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: var(--ink-10);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+
+.ml-flash .flash-card[data-side="back"] {
+  animation: flash-turn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flash-options {
+  display: grid;
+  gap: 8px;
+  max-width: 720px;
+  margin-top: 20px;
+}
+
+.flash-options button {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--ink-15);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  color: var(--text);
+  font: 400 15px/1.4 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.flash-options button:disabled {
+  cursor: default;
+}
+
+.flash-options button[data-result="right"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--text-on-ink);
+}
+
+.flash-options button[data-result="wrong"] {
+  border-color: var(--signal);
+}
+
+.flash-card .flash-code {
+  margin-top: 16px;
+}
+
+.flash-answer .flash-code,
+.flash-block .flash-code {
+  margin-top: 0;
+}
+
+.flash-card .flash-code pre {
+  grid-column: 1 / -1;
+  padding: 16px 20px;
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.flash-code pre:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -4px;
+}
+
+.flash-line {
+  opacity: 0.5;
+  user-select: none;
+}
+
+.flash-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.flash-rich .flash-block {
+  margin-top: 0;
+}
+
+.flash-block > .mono-tag:not(.signal-tag) {
+  color: var(--text-muted);
+}
+
+.flash-formula {
+  display: block;
+  padding: 4px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  font-size: 16px;
+}
+
+.flash-formula .base {
+  margin: 4px 0;
+}
+
+.flash-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.flash-steps li {
+  padding-left: 16px;
+  border-left: 2px solid var(--ink-15);
+}
+
+.flash-points {
+  display: grid;
+  gap: 8px;
+  max-width: 720px;
+  padding-left: 18px;
+  font-size: 15px;
+  line-height: 1.55;
+  list-style: square;
+}
+
+.flash-points li::marker {
+  color: var(--signal);
+}
+
+.flash-trap {
+  padding-left: 16px;
+  border-left: 2px solid var(--signal);
+}
+
+@keyframes flash-turn {
+  from {
+    transform: perspective(1600px) rotateY(-40deg);
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .flash-hint {
     display: block;
+  }
+
+  .flash-touch-hint {
+    display: none;
   }
 }
 
@@ -1468,6 +1664,22 @@
   .flash-card {
     min-height: clamp(232px, calc(100svh - 336px), 480px);
     padding: 20px;
+  }
+
+  .ml-flash .flash-card {
+    min-height: clamp(180px, calc(100svh - 392px), 480px);
+  }
+
+  .flash-formula {
+    font-size: 14px;
+  }
+
+  .flash-topics {
+    flex-wrap: nowrap;
+    margin: 12px calc(-1 * var(--gutter)) 0;
+    padding: 0 var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .flash-actions {
@@ -1502,7 +1714,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flash-answer {
+  .flash-answer,
+  .ml-flash .flash-card[data-side="back"] {
     animation: none;
   }
 }

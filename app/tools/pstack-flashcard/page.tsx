@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
-import { Flashcards, ShareButton } from './Flashcards'
+import { ShareButton } from '@/components/flashcards/ShareButton'
+import { Flashcards } from './Flashcards'
 
 const title = 'PStack Flashcard'
 const description =
